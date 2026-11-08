@@ -9,11 +9,11 @@ Requirements for full product release across Phases 0–13.
 
 ### Phase 0: Repository Audit & Architecture
 
-- [ ] **AUDIT-01**: Complete feature-to-codebase mapping of existing WACRM modules.
-- [ ] **AUDIT-02**: Architectural decision record for AI provider abstraction (Vercel AI SDK vs LiteLLM vs modular native).
-- [ ] **AUDIT-03**: Architectural decision record for background worker & queue selection (pg-boss vs worker process).
-- [ ] **AUDIT-04**: Architectural decision record for vector dimensions and embedding models.
-- [ ] **AUDIT-05**: Documented approval gates for subsequent implementation phases.
+- [x] **AUDIT-01**: Complete feature-to-codebase mapping of existing WACRM modules.
+- [x] **AUDIT-02**: Architectural decision record for AI provider abstraction (Vercel AI SDK vs LiteLLM vs modular native).
+- [x] **AUDIT-03**: Architectural decision record for background worker & queue selection (pg-boss vs worker process).
+- [x] **AUDIT-04**: Architectural decision record for vector dimensions and embedding models.
+- [x] **AUDIT-05**: Documented approval gates for subsequent implementation phases.
 
 ### Phase 1: Platform Foundation
 
@@ -130,8 +130,8 @@ Requirements for full product release across Phases 0–13.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUDIT-01 – AUDIT-05 | Phase 0 | Active |
-| PLAT-01 – PLAT-04 | Phase 1 | Pending |
+| AUDIT-01 – AUDIT-05 | Phase 0 | Complete |
+| PLAT-01 – PLAT-04 | Phase 1 | Active |
 | PROV-01 – PROV-02, MODL-01 – MODL-04 | Phase 2 | Pending |
 | AGNT-01 – AGNT-07 | Phase 3 | Pending |
 | RNTM-01 – RNTM-06 | Phase 4 | Pending |
@@ -144,3 +144,4 @@ Requirements for full product release across Phases 0–13.
 | ROUT-01 – ROUT-03 | Phase 11 | Pending |
 | ANLY-01 – ANLY-04 | Phase 12 | Pending |
 | HARD-01 – HARD-03 | Phase 13 | Pending |
+
