@@ -41,7 +41,19 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "models": "Centro de Modelos",
+    "knowledge": "Base de Conocimiento",
+    "analytics": "Analítica",
+    "system": "Estado del Sistema",
+    "sectionOverview": "General",
+    "sectionAi": "Inteligencia Artificial",
+    "sectionAutomation": "Automatización",
+    "sectionCommunication": "Comunicación",
+    "sectionCrm": "CRM",
+    "sectionKnowledge": "Conocimiento",
+    "sectionAnalytics": "Analítica",
+    "sectionSystem": "Sistema y Configuración"
   },
   "Header": {
     "dashboard": "Panel",
@@ -2934,5 +2946,15 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "Platform": {
+    "modelsTitle": "Centro de Modelos IA",
+    "modelsDescription": "Descubra, compare y administre modelos de IA conectados y sus precios.",
+    "knowledgeTitle": "Base de Conocimiento",
+    "knowledgeDescription": "Suba documentos y administre colecciones vectoriales RAG para agentes de IA.",
+    "analyticsTitle": "Analítica y Gastos",
+    "analyticsDescription": "Monitoree el uso del modelo, consumo de tokens y costos estimados.",
+    "systemTitle": "Estado del Sistema y Diagnóstico",
+    "systemDescription": "Estado operativo en vivo de la base de datos, proveedores de IA y canales de mensajería."
   }
 }

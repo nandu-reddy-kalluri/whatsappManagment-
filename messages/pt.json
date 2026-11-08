@@ -41,7 +41,19 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "models": "Hub de Modelos",
+    "knowledge": "Base de Conhecimento",
+    "analytics": "Análise",
+    "system": "Saúde do Sistema",
+    "sectionOverview": "Visão Geral",
+    "sectionAi": "Inteligência Artificial",
+    "sectionAutomation": "Automação",
+    "sectionCommunication": "Comunicação",
+    "sectionCrm": "CRM",
+    "sectionKnowledge": "Conhecimento",
+    "sectionAnalytics": "Análise",
+    "sectionSystem": "Sistema e Configurações"
   },
   "Header": {
     "dashboard": "Painel",
@@ -2934,5 +2946,15 @@
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
     }
+  },
+  "Platform": {
+    "modelsTitle": "Hub de Modelos de IA",
+    "modelsDescription": "Descubra, compare e gerencie modelos de IA conectados e seus preços.",
+    "knowledgeTitle": "Base de Conhecimento",
+    "knowledgeDescription": "Envie documentos e gerencie coleções vetoriais RAG para agentes de IA.",
+    "analyticsTitle": "Análises e Gastos",
+    "analyticsDescription": "Monitore o uso do modelo, consumo de tokens e custos estimados.",
+    "systemTitle": "Saúde do Sistema e Diagnóstico",
+    "systemDescription": "Status operacional em tempo real do banco de dados, provedores de IA e canais de mensagens."
   }
 }

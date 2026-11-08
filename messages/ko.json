@@ -41,7 +41,19 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "models": "모델 허브",
+    "knowledge": "지식 베이스",
+    "analytics": "분석",
+    "system": "시스템 상태",
+    "sectionOverview": "개요",
+    "sectionAi": "AI 인텔리전스",
+    "sectionAutomation": "자동화",
+    "sectionCommunication": "커뮤니케이션",
+    "sectionCrm": "CRM",
+    "sectionKnowledge": "지식",
+    "sectionAnalytics": "분석",
+    "sectionSystem": "시스템 및 설정"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -2934,5 +2946,15 @@
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
     }
+  },
+  "Platform": {
+    "modelsTitle": "AI 모델 허브",
+    "modelsDescription": "연결된 AI 모델과 가격을 검색, 비교 및 관리합니다.",
+    "knowledgeTitle": "지식 베이스",
+    "knowledgeDescription": "문서를 업로드하고 AI 에이전트를 위한 벡터 RAG 컬렉션을 관리합니다.",
+    "analyticsTitle": "분석 및 지출",
+    "analyticsDescription": "모델 사용량, 토큰 소비 및 예상 비용을 모니터링합니다.",
+    "systemTitle": "시스템 상태 및 진단",
+    "systemDescription": "데이터베이스, AI 공급자 및 메시징 채널의 실시간 운영 상태입니다."
   }
 }

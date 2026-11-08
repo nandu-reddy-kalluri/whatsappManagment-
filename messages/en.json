@@ -41,7 +41,19 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "models": "Model Hub",
+    "knowledge": "Knowledge Base",
+    "analytics": "Analytics",
+    "system": "System Health",
+    "sectionOverview": "Overview",
+    "sectionAi": "AI Intelligence",
+    "sectionAutomation": "Automation",
+    "sectionCommunication": "Communication",
+    "sectionCrm": "CRM",
+    "sectionKnowledge": "Knowledge",
+    "sectionAnalytics": "Analytics",
+    "sectionSystem": "System & Settings"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -2934,5 +2946,15 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "Platform": {
+    "modelsTitle": "AI Model Hub",
+    "modelsDescription": "Discover, compare, and manage connected AI models and pricing.",
+    "knowledgeTitle": "Knowledge Base",
+    "knowledgeDescription": "Upload documents and manage vector RAG collections for AI agents.",
+    "analyticsTitle": "Analytics & Spending",
+    "analyticsDescription": "Monitor model usage, token consumption, and estimated costs.",
+    "systemTitle": "System Health & Diagnostics",
+    "systemDescription": "Live operational status of database, AI providers, and messaging channels."
   }
 }
