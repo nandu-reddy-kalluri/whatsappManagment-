@@ -54,6 +54,13 @@ export function SystemHealthCard({
             Unhealthy
           </span>
         );
+      case "unconfigured":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            <HelpCircle className="h-3 w-3" />
+            Not Configured
+          </span>
+        );
       default:
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
@@ -100,6 +107,12 @@ export function SystemHealthCard({
         return (
           <span className="text-xs font-medium text-red-600 dark:text-red-400">
             Unreachable
+          </span>
+        );
+      case "unconfigured":
+        return (
+          <span className="text-xs font-medium text-muted-foreground">
+            Not Configured
           </span>
         );
       case "not_checked":

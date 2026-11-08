@@ -162,6 +162,78 @@ describe("System Health Diagnostic Runner", () => {
     expect(report.status).toBe("unhealthy");
   });
 
+  it("accurately reports unconfigured subsystems without representing them as healthy", async () => {
+    const mockSupabase = {
+      from: vi.fn((table: string) => {
+        if (table === "accounts") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            abortSignal: vi.fn().mockResolvedValue({ error: null, data: [{ id: "acc-1" }] }),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }),
+    } as unknown as SupabaseClient;
+
+    const report = await getSystemHealth(mockSupabase, "acc-1");
+
+    expect(report.subsystems.whatsapp.config).toBe("unconfigured");
+    expect(report.subsystems.whatsapp.connectivity).toBe("unconfigured");
+    expect(report.subsystems.whatsapp.health).toBe("unconfigured");
+    expect(report.subsystems.ai.config).toBe("unconfigured");
+    expect(report.subsystems.ai.connectivity).toBe("unconfigured");
+    expect(report.subsystems.ai.health).toBe("unconfigured");
+    expect(report.status).toBe("healthy");
+  });
+
+  it("reports degraded overall status when configured connectivity fails", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Network timeout"));
+
+    const mockSupabase = {
+      from: vi.fn((table: string) => {
+        if (table === "accounts") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockReturnThis(),
+            abortSignal: vi.fn().mockResolvedValue({ error: null, data: [{ id: "acc-1" }] }),
+          };
+        }
+        if (table === "ai_configs") {
+          return {
+            select: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockReturnThis(),
+            maybeSingle: vi.fn().mockResolvedValue({
+              data: {
+                provider: "openai",
+                model: "gpt-4o-mini",
+                is_active: true,
+                api_key: "valid-key",
+              },
+              error: null,
+            }),
+          };
+        }
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }),
+    } as unknown as SupabaseClient;
+
+    const report = await getSystemHealth(mockSupabase, "acc-1");
+
+    expect(report.subsystems.ai.config).toBe("configured");
+    expect(report.subsystems.ai.connectivity).toBe("unreachable");
+    expect(report.subsystems.ai.health).toBe("degraded");
+    expect(report.status).toBe("degraded");
+  });
+
   it("checks server process properties", () => {
     const server = checkServer();
     expect(server.uptimeSeconds).toBeGreaterThanOrEqual(0);

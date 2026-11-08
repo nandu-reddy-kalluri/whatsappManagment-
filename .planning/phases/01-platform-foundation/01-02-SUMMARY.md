@@ -22,12 +22,13 @@
    - 21/21 unit tests passed.
 
 3. **System Health Diagnostic Runner (`src/lib/system/health.ts` & `src/lib/system/health.test.ts`):**
-   - Formulated tri-state diagnostic classification: **Configuration Status**, **Connectivity Status**, and **Service Health**.
+   - Formulated quad-state diagnostic classification: **Configuration Status**, **Connectivity Status**, and **Service Health** (`healthy` | `degraded` | `unhealthy` | `unconfigured`).
+   - Verified that unconfigured optional integrations (WhatsApp, AI) return `unconfigured` across config, connectivity, and health—never falsely representing missing configuration as healthy.
    - Verified PostgREST database latency check: `supabase.from('accounts').select('id').limit(1)` with 3000ms timeout.
    - Meta WhatsApp Cloud API reachability check via `getPhoneNumberHealth({ phoneNumberId, accessToken })` with token decryption verification.
    - Decoupled AI checks: Local AES-256-GCM key decryption verification separated from provider network reachability ping.
    - Node process health: Uptime, heap memory usage, and Node.js version.
-   - 4/4 unit tests passed.
+   - 6/6 unit tests passed.
 
 4. **Protected Diagnostic Health API (`src/app/api/system/health/route.ts` & `src/app/api/system/health/route.test.ts`):**
    - Protected with existing WACRM `requireRole('admin')`.

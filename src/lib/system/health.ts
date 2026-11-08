@@ -3,9 +3,13 @@ import { decrypt } from "@/lib/whatsapp/encryption";
 import { getPhoneNumberHealth } from "@/lib/whatsapp/meta-api";
 import { parseQualityRating } from "@/lib/whatsapp/phone-health";
 
-export type HealthStatus = "healthy" | "degraded" | "unhealthy";
+export type HealthStatus = "healthy" | "degraded" | "unhealthy" | "unconfigured";
 export type ConfigStatus = "configured" | "unconfigured" | "invalid_key";
-export type ConnectivityStatus = "connected" | "unreachable" | "not_checked";
+export type ConnectivityStatus =
+  | "connected"
+  | "unreachable"
+  | "not_checked"
+  | "unconfigured";
 
 export interface DatabaseHealth {
   config: "configured";
@@ -105,8 +109,8 @@ async function checkWhatsApp(
     if (error || !config || !config.phone_number_id || !config.access_token) {
       return {
         config: "unconfigured",
-        connectivity: "not_checked",
-        health: "healthy",
+        connectivity: "unconfigured",
+        health: "unconfigured",
       };
     }
 
@@ -171,14 +175,14 @@ async function pingProviderReachability(
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    await fetch(targetUrl, {
-      method: "HEAD",
-      signal: controller.signal,
-    }).catch(() => {
-      // In case HEAD fails (e.g. 404/405), reaching the host still means connected
-      return { ok: true };
-    });
-    clearTimeout(timer);
+    try {
+      await fetch(targetUrl, {
+        method: "HEAD",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
     return "connected";
   } catch {
     return "unreachable";
@@ -199,8 +203,8 @@ async function checkAi(
     if (error || !config || !config.api_key) {
       return {
         config: "unconfigured",
-        connectivity: "not_checked",
-        health: "healthy",
+        connectivity: "unconfigured",
+        health: "unconfigured",
       };
     }
 

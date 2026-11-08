@@ -58,7 +58,8 @@ Progress: [██░░░░░░░░] 12%
 - Reconciled 9 core PRD functional domains into 8 sidebar navigation groups across 14 distinct routes with role-based filtering.
 - Migrated from deprecated `src/middleware.ts` to official Next.js 16 `src/proxy.ts` on Node.js runtime, eliminating deprecation warnings while ensuring session cookie rotation and `x-request-id` propagation.
 - Decoupled AI credential decryption verification from external network reachability pings.
+- Extended health diagnostic classification (`unconfigured`) so that missing optional integrations are never reported as healthy while preserving platform operational status.
 - Standardized database health diagnostics using PostgREST `supabase.from('accounts').select('id').limit(1)` with a 3000ms timeout.
 - Reduced ESLint warnings from 40-warning baseline to 39 warnings (0 errors).
-- Regression suite: 162/162 test suites passed (1,722 / 1,722 tests green in 7.85s).
+- Regression suite: 162/162 test suites passed (1,724 / 1,724 tests green in 7.71s).
 - Production build: 58/58 routes compiled with standalone output.
