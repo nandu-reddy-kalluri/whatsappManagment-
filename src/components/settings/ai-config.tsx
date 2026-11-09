@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
+import { AiProvidersManager } from './ai-providers-manager';
 import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
@@ -39,14 +40,27 @@ const MASKED_KEY = '••••••••••••••••';
 // unassigned" choice gets a sentinel that maps to null in the payload.
 const HANDOFF_QUEUE = '__queue__';
 
-const PROVIDER_LABEL: Record<Exclude<AiProvider, 'openai_compatible'>, string> = {
+const PROVIDER_LABEL: Partial<Record<AiProvider, string>> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic (Claude)',
+  google_gemini: 'Google Gemini',
+  deepseek: 'DeepSeek',
+  mistral: 'Mistral AI',
+  groq: 'Groq',
+  together: 'Together AI',
+  ollama: 'Ollama (Local)',
+  openai_compatible: 'OpenAI Compatible',
 };
 
 const KEY_PLACEHOLDER: Record<AiProvider, string> = {
   openai: 'sk-...',
   anthropic: 'sk-ant-...',
+  google_gemini: 'AIzaSy...',
+  deepseek: 'sk-...',
+  mistral: 'your-mistral-key',
+  groq: 'gsk_...',
+  together: 'your-together-key',
+  ollama: 'none',
   openai_compatible: 'your-api-key',
 };
 
@@ -272,6 +286,8 @@ export function AiConfig() {
       )}
 
       <div className="space-y-6">
+        <AiProvidersManager />
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

@@ -1,12 +1,48 @@
 // ============================================================
-// Shared types for the AI reply assistant (bring-your-own-key).
+// Shared types for the AI reply assistant and Multi-Provider Hub.
 //
-// One small provider-agnostic surface so the inbox draft route and the
-// inbound auto-reply bot both talk to `generateReply` without caring
-// whether the account is on OpenAI or Anthropic.
+// Provider-agnostic surface so the inbox draft route, auto-reply bot,
+// Model Catalog, and Model Playground can execute models across
+// 8 distinct providers without hardcoding provider logic.
 // ============================================================
 
-export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible'
+export type AiProviderKey =
+  | 'openai'
+  | 'anthropic'
+  | 'google_gemini'
+  | 'deepseek'
+  | 'mistral'
+  | 'groq'
+  | 'together'
+  | 'ollama'
+
+export type AiProvider = AiProviderKey | 'openai_compatible'
+
+export type ProviderCredentialStatus = 'active' | 'revoked' | 'invalid'
+
+export interface ProviderConnection {
+  id: string
+  accountId: string
+  providerKey: AiProviderKey
+  displayName: string
+  baseUrl: string | null
+  isEnabled: boolean
+  isDefault: boolean
+  keyHint?: string
+  status?: ProviderCredentialStatus
+  lastValidatedAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface ProviderMetadata {
+  key: AiProviderKey
+  displayName: string
+  defaultBaseUrl: string | null
+  requiresKey: boolean
+  supportsCustomBaseUrl: boolean
+  description: string
+}
 
 /**
  * Account AI setup, decrypted and ready to use. Produced by
@@ -33,16 +69,15 @@ export interface AiConfig {
   embeddingsApiKey: string | null
 }
 
-/** A single conversation turn in the shape both providers accept. */
+/** A single conversation turn in the shape all providers accept. */
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
 }
 
 /**
- * Token counts for one provider call, normalized across OpenAI
- * (`prompt`/`completion`) and Anthropic (`input`/`output`). Null when
- * the provider didn't return usage. Logged to `ai_usage_log`.
+ * Token counts for one provider call, normalized across providers.
+ * Null when the provider didn't return usage. Logged to `ai_usage_log`.
  */
 export interface AiUsage {
   promptTokens: number

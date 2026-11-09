@@ -13,6 +13,7 @@ import {
   DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AiProvidersManager } from "@/components/settings/ai-providers-manager";
 
 interface AiConfigData {
   configured: boolean;
@@ -71,6 +72,9 @@ export default function ModelsPage() {
           </Button>
         </Link>
       </div>
+
+      {/* Multi-Provider Connections & Credentials */}
+      <AiProvidersManager />
 
       {/* Active Provider Status Card */}
       <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
