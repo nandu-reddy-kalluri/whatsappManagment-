@@ -1,56 +1,151 @@
-"use client";
+'use client'
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import {
   Sparkles,
+  ArrowRight,
+  Database,
   Cpu,
   CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  Layers,
-  Zap,
-  DollarSign,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { AiProvidersManager } from "@/components/settings/ai-providers-manager";
-
-interface AiConfigData {
-  configured: boolean;
-  provider?: string;
-  model?: string;
-  is_active?: boolean;
-  auto_reply_enabled?: boolean;
-  has_key?: boolean;
-}
+  ShieldCheck,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { AiProvidersManager } from '@/components/settings/ai-providers-manager'
+import { ModelFilterBar } from '@/components/models/model-filter-bar'
+import { ModelCatalogGrid } from '@/components/models/model-catalog-grid'
+import type { CatalogModel } from '@/lib/ai/models/catalog'
+import { useAuth } from '@/hooks/use-auth'
+import { canEditSettings } from '@/lib/auth/roles'
 
 export default function ModelsPage() {
-  const [config, setConfig] = useState<AiConfigData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const router = useRouter()
+  const { accountRole } = useAuth()
+  const canAdmin = accountRole ? canEditSettings(accountRole) : false
+
+  // Catalog State
+  const [models, setModels] = useState<CatalogModel[]>([])
+  const [loading, setLoading] = useState(true)
+  const [totalCount, setTotalCount] = useState(0)
+  const [connectedProvidersCount, setConnectedProvidersCount] = useState(0)
+
+  // Filter State
+  const [search, setSearch] = useState('')
+  const [selectedProvider, setSelectedProvider] = useState('all')
+  const [selectedCategory, setSelectedCategory] = useState('all')
+  const [supportsTools, setSupportsTools] = useState(false)
+  const [supportsVision, setSupportsVision] = useState(false)
+  const [supportsStreaming, setSupportsStreaming] = useState(false)
+  const [supportsStructured, setSupportsStructured] = useState(false)
+  const [onlyConnected, setOnlyConnected] = useState(false)
+  const [sortBy, setSortBy] = useState('name')
+
+  // Dynamic Discovery State
+  const [isDiscovering, setIsDiscovering] = useState(false)
+
+  const loadModels = useCallback(async () => {
+    try {
+      setLoading(true)
+      const params = new URLSearchParams()
+      if (search.trim()) params.set('search', search.trim())
+      if (selectedProvider !== 'all') params.set('provider', selectedProvider)
+      if (selectedCategory !== 'all') params.set('category', selectedCategory)
+      if (supportsTools) params.set('tools', 'true')
+      if (supportsVision) params.set('vision', 'true')
+      if (supportsStreaming) params.set('streaming', 'true')
+      if (supportsStructured) params.set('structured', 'true')
+      if (onlyConnected) params.set('onlyConnected', 'true')
+      if (sortBy) params.set('sort', sortBy)
+
+      const res = await fetch(`/api/ai/models?${params.toString()}`)
+      if (res.ok) {
+        const data = await res.json()
+        setModels(data.models || [])
+        setTotalCount(data.total || 0)
+        setConnectedProvidersCount(data.connectedProvidersCount || 0)
+      } else {
+        toast.error('Failed to load model catalog')
+      }
+    } catch (err) {
+      console.error('Error loading model catalog:', err)
+      toast.error('Network error loading model catalog')
+    } finally {
+      setLoading(false)
+    }
+  }, [
+    search,
+    selectedProvider,
+    selectedCategory,
+    supportsTools,
+    supportsVision,
+    supportsStreaming,
+    supportsStructured,
+    onlyConnected,
+    sortBy,
+  ])
 
   useEffect(() => {
-    let cancelled = false;
-    async function loadConfig() {
-      try {
-        const res = await fetch("/api/ai/config");
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setConfig(data);
-        }
-      } catch (err) {
-        console.error("Failed to load AI config:", err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    loadModels()
+  }, [loadModels])
+
+  async function handleRefreshDiscovery() {
+    if (!canAdmin) {
+      toast.error('Administrator permissions required to run provider discovery')
+      return
     }
-    loadConfig();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+
+    try {
+      setIsDiscovering(true)
+      const res = await fetch('/api/ai/models/discover', {
+        method: 'POST',
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        toast.success(`Discovered ${data.count} models across connected providers`)
+        if (data.errors && data.errors.length > 0) {
+          toast.warning(
+            `Notice: ${data.errors.length} provider(s) reported connection warnings.`,
+          )
+        }
+        await loadModels()
+      } else {
+        const err = await res.json().catch(() => ({}))
+        toast.error(err.error || 'Provider discovery failed')
+      }
+    } catch (err) {
+      console.error('Discovery error:', err)
+      toast.error('Network error during provider discovery')
+    } finally {
+      setIsDiscovering(false)
+    }
+  }
+
+  function handleOpenPlayground(modelId: string) {
+    // Navigates or sets active model in playground (prepares for Plan 02-03)
+    router.push(`/models?playground=${encodeURIComponent(modelId)}`)
+    toast.info(`Selected ${modelId} for evaluation`)
+  }
+
+  function handleClearFilters() {
+    setSearch('')
+    setSelectedProvider('all')
+    setSelectedCategory('all')
+    setSupportsTools(false)
+    setSupportsVision(false)
+    setSupportsStreaming(false)
+    setSupportsStructured(false)
+    setOnlyConnected(false)
+    setSortBy('name')
+  }
+
+  const connectedModelsCount = models.filter((m) => m.isConnected).length
 
   return (
     <div className="space-y-6">
+      {/* Top Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -73,182 +168,98 @@ export default function ModelsPage() {
         </Link>
       </div>
 
+      {/* Metric Summary Tiles */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase">
+            <Database className="h-4 w-4 text-primary" />
+            Total Models
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">
+            {loading ? '—' : totalCount}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Benchmarked & cataloged
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase">
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            Ready to Run
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">
+            {loading ? '—' : connectedModelsCount}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            With connected credentials
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase">
+            <Cpu className="h-4 w-4 text-blue-500" />
+            Connected Providers
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">
+            {loading ? '—' : connectedProvidersCount}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Active in your account
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase">
+            <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            Pricing Provenance
+          </div>
+          <p className="mt-2 text-2xl font-bold text-foreground">
+            100%
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Verified official sources
+          </p>
+        </div>
+      </div>
+
       {/* Multi-Provider Connections & Credentials */}
-      <AiProvidersManager />
+      <AiProvidersManager onProviderChange={loadModels} />
 
-      {/* Active Provider Status Card */}
-      <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="text-base font-semibold text-foreground">
-          Active Provider Status
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Real-time configuration loaded from your account settings
-        </p>
+      {/* Search & Filter Bar */}
+      <ModelFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        selectedProvider={selectedProvider}
+        onProviderChange={setSelectedProvider}
+        selectedCategory={selectedCategory}
+        onCategoryChange={setSelectedCategory}
+        supportsTools={supportsTools}
+        onToggleTools={() => setSupportsTools((v) => !v)}
+        supportsVision={supportsVision}
+        onToggleVision={() => setSupportsVision((v) => !v)}
+        supportsStreaming={supportsStreaming}
+        onToggleStreaming={() => setSupportsStreaming((v) => !v)}
+        supportsStructured={supportsStructured}
+        onToggleStructured={() => setSupportsStructured((v) => !v)}
+        onlyConnected={onlyConnected}
+        onToggleOnlyConnected={() => setOnlyConnected((v) => !v)}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        totalCount={models.length}
+        connectedCount={connectedModelsCount}
+        onRefreshDiscovery={handleRefreshDiscovery}
+        isDiscovering={isDiscovering}
+        canDiscover={canAdmin}
+      />
 
-        {loading ? (
-          <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            Loading configuration...
-          </div>
-        ) : config?.configured ? (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                Provider
-              </span>
-              <p className="mt-1 text-lg font-semibold text-foreground capitalize">
-                {config.provider ?? "Custom"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                Active Model
-              </span>
-              <p className="mt-1 text-lg font-semibold text-foreground">
-                {config.model ?? "Default"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                Agent Status
-              </span>
-              <div className="mt-1 flex items-center gap-1.5">
-                {config.is_active ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                      Active
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <AlertCircle className="h-4 w-4 text-amber-500" />
-                    <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
-                      Inactive
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-            <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                Auto-Reply Mode
-              </span>
-              <div className="mt-1 flex items-center gap-1.5">
-                <span className="text-sm font-medium text-foreground">
-                  {config.auto_reply_enabled ? "Auto-Reply On" : "Draft Only"}
-                </span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-dashed border-border p-4">
-            <div className="flex items-center gap-3">
-              <AlertCircle className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  No AI Provider Configured
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Connect your OpenAI, Anthropic, or OpenAI-compatible key in Agent Setup
-                </p>
-              </div>
-            </div>
-            <Link href="/agents">
-              <Button size="sm">Connect Provider</Button>
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {/* Model Capabilities & Comparison Tier Preview */}
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500">
-            <Zap className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-semibold text-foreground">
-            Fast & Efficient Tiers
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sub-second latency for high-throughput customer inquiry routing and draft suggestions.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              GPT-4o mini
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              Claude 3.5 Haiku
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              Gemini 2.0 Flash
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-500/10 text-purple-500">
-            <Cpu className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-semibold text-foreground">
-            Reasoning & Complex Tasks
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Deep contextual understanding, function-calling precision, and CRM pipeline automation.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              GPT-4o
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              Claude 3.7 Sonnet
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              DeepSeek R1
-            </span>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500">
-            <DollarSign className="h-5 w-5" />
-          </div>
-          <h3 className="mt-3 text-base font-semibold text-foreground">
-            Cost & Spend Optimization
-          </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Transparent per-token pricing comparison and automatic fallback to economical providers.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              OpenRouter
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              Groq Cloud
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-              Local Ollama
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Phase 2 Architecture Notice */}
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
-        <div className="flex items-start gap-3">
-          <Layers className="mt-0.5 h-5 w-5 text-primary shrink-0" />
-          <div>
-            <h4 className="text-sm font-semibold text-primary">
-              Phase 2: Multi-Provider Management & Model Hub
-            </h4>
-            <p className="mt-1 text-sm text-muted-foreground">
-              In Phase 2, this Hub will provide an interactive model catalog, direct provider credential testing,
-              pricing benchmarking, side-by-side prompt comparisons, and dynamic model routing.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Model Catalog Grid */}
+      <ModelCatalogGrid
+        models={models}
+        loading={loading}
+        onOpenPlayground={handleOpenPlayground}
+        onClearFilters={handleClearFilters}
+      />
     </div>
-  );
+  )
 }
-

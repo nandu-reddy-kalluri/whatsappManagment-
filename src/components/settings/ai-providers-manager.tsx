@@ -155,7 +155,11 @@ const SUPPORTED_PROVIDERS: {
   },
 ]
 
-export function AiProvidersManager() {
+export interface AiProvidersManagerProps {
+  onProviderChange?: () => void
+}
+
+export function AiProvidersManager({ onProviderChange }: AiProvidersManagerProps = {}) {
   const { accountRole } = useAuth()
   const canEdit = accountRole ? canEditSettings(accountRole) : false
 
@@ -266,6 +270,7 @@ export function AiProvidersManager() {
       setAddBaseUrl('')
       setAddIsDefault(false)
       fetchProviders()
+      onProviderChange?.()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Connection test failed'
       setAddError(msg)
@@ -305,6 +310,7 @@ export function AiProvidersManager() {
       setNewApiKey('')
       setUpdateProvider(null)
       fetchProviders()
+      onProviderChange?.()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Credential validation failed'
       setUpdateKeyError(msg)
@@ -371,6 +377,7 @@ export function AiProvidersManager() {
       }
       toast.success(`${item.display_name} is now ${newEnabled ? 'enabled' : 'disabled'}`)
       fetchProviders()
+      onProviderChange?.()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Update failed'
       toast.error(msg)
@@ -394,6 +401,7 @@ export function AiProvidersManager() {
       }
       toast.success(`${item.display_name} set as default AI provider`)
       fetchProviders()
+      onProviderChange?.()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to set default'
       toast.error(msg)
@@ -416,6 +424,7 @@ export function AiProvidersManager() {
       setDeleteConfirmOpen(false)
       setProviderToDelete(null)
       fetchProviders()
+      onProviderChange?.()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Delete failed'
       toast.error(msg)
