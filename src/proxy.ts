@@ -80,6 +80,7 @@ export async function proxy(request: NextRequest) {
     "/dashboard",
     "/inbox",
     "/contacts",
+    "/bookings",
     "/pipelines",
     "/broadcasts",
     "/automations",
