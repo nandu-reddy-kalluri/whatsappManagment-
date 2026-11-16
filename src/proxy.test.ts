@@ -148,3 +148,62 @@ describe("proxy — every dashboard route requires a session", () => {
   );
 });
 
+describe("proxy — bookings route specific protection", () => {
+  it("redirects an unauthenticated visitor from /bookings to /login", async () => {
+    mockUser = null;
+    const res = await proxy(new NextRequest("https://app.test/bookings"));
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    expect(res.headers.get("x-request-id")).toBeDefined();
+  });
+
+  it("redirects an unauthenticated visitor from nested /bookings/calendar to /login", async () => {
+    mockUser = null;
+    const res = await proxy(
+      new NextRequest("https://app.test/bookings/calendar"),
+    );
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+    expect(res.headers.get("x-request-id")).toBeDefined();
+  });
+
+  it("allows authenticated access to /bookings without redirection", async () => {
+    mockUser = { id: "user-booking-manager" };
+    refreshedCookies = [ROTATED];
+
+    const res = await proxy(new NextRequest("https://app.test/bookings"));
+
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.cookies.get(ROTATED.name)?.value).toBe(ROTATED.value);
+    expect(res.headers.get("x-request-id")).toBeDefined();
+  });
+
+  it("allows unauthenticated visitors to access public auth pages without redirect", async () => {
+    mockUser = null;
+
+    const loginRes = await proxy(new NextRequest("https://app.test/login"));
+    expect(loginRes.headers.get("location")).toBeNull();
+
+    const signupRes = await proxy(new NextRequest("https://app.test/signup"));
+    expect(signupRes.headers.get("location")).toBeNull();
+
+    const forgotRes = await proxy(
+      new NextRequest("https://app.test/forgot-password"),
+    );
+    expect(forgotRes.headers.get("location")).toBeNull();
+  });
+
+  it("preserves refreshed Supabase session cookies on unauthenticated /bookings redirect", async () => {
+    mockUser = null;
+    refreshedCookies = [{ ...ROTATED, value: "cleared-token" }];
+
+    const res = await proxy(new NextRequest("https://app.test/bookings"));
+
+    expect(res.status).toBe(307);
+    expect(res.cookies.get(ROTATED.name)?.value).toBe("cleared-token");
+    expect(res.headers.get("x-request-id")).toBeDefined();
+  });
+});
+
