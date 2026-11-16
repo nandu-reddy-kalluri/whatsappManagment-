@@ -15,6 +15,7 @@ import {
 } from '@/lib/whatsapp/phone-utils'
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity'
 import { assertConversationInAccount } from '@/lib/whatsapp/conversation-scope'
+import { sendMessage, sendPhoto, sendDocument } from '@/lib/telegram/api'
 import { supabaseAdmin } from './admin-client'
 import { getT } from '@/lib/i18n/translate'
 
@@ -59,6 +60,30 @@ export async function loadAccountMetaCredentials(
   }
 }
 
+/**
+ * Resolve the account's Telegram bot token for flows sending to Telegram channels.
+ */
+export async function loadAccountTelegramCredentials(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+): Promise<{ botToken: string }> {
+  const { data: config, error: configErr } = await db
+    .from('telegram_config')
+    .select('bot_token, status')
+    .eq('account_id', accountId)
+    .maybeSingle()
+  if (configErr || !config || config.status !== 'connected') {
+    throw new Error('Telegram bot is not connected')
+  }
+  let token = config.bot_token
+  try {
+    token = decrypt(token)
+  } catch {
+    // If unencrypted/demo token, use directly
+  }
+  return { botToken: token }
+}
+
 interface SendTextEngineArgs {
   /** Account-level tenancy key. Drives contact + whatsapp_config
    *  lookups so a flow authored by user A still sends through the
@@ -94,9 +119,15 @@ export async function engineSendText(
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
 
+  const { data: conv } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', args.conversationId)
+    .maybeSingle()
+
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, telegram_user_id')
     .eq('id', args.contactId)
     .eq('account_id', args.accountId)
     .maybeSingle()
@@ -107,6 +138,40 @@ export async function engineSendText(
   // Same for the conversation the message lands in — see
   // conversation-scope.ts (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, args.conversationId, args.accountId)
+
+  if (conv?.channel === 'telegram' && contact.telegram_user_id) {
+    const { botToken } = await loadAccountTelegramCredentials(db, args.accountId)
+    const tgMsg = await sendMessage(botToken, {
+      chatId: contact.telegram_user_id,
+      text: args.text,
+    })
+    const tgMessageId = `tg_${tgMsg.message_id}`
+
+    const { error: msgErr } = await db.from('messages').insert({
+      conversation_id: args.conversationId,
+      sender_type: 'bot',
+      content_type: 'text',
+      content_text: args.text,
+      message_id: tgMessageId,
+      status: 'sent',
+      ai_generated: args.aiGenerated ?? false,
+    })
+    if (msgErr) {
+      throw new Error(t('send.dbInsertFailed', { message: msgErr.message }))
+    }
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: args.text,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', args.conversationId)
+      .eq('account_id', args.accountId)
+
+    return { whatsapp_message_id: tgMessageId }
+  }
 
   // Phone number, or the business-scoped user ID when Meta has never
   // given us a number for this customer (issue #519).
@@ -208,9 +273,15 @@ export async function engineSendMedia(
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
 
+  const { data: conv } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', args.conversationId)
+    .maybeSingle()
+
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, telegram_user_id')
     .eq('id', args.contactId)
     .eq('account_id', args.accountId)
     .maybeSingle()
@@ -221,6 +292,42 @@ export async function engineSendMedia(
   // Same for the conversation the message lands in — see
   // conversation-scope.ts (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, args.conversationId, args.accountId)
+
+  if (conv?.channel === 'telegram' && contact.telegram_user_id) {
+    const { botToken } = await loadAccountTelegramCredentials(db, args.accountId)
+    let tgMsg
+    if (args.kind === 'image') {
+      tgMsg = await sendPhoto(botToken, contact.telegram_user_id, args.link, args.caption)
+    } else {
+      tgMsg = await sendDocument(botToken, contact.telegram_user_id, args.link, args.caption)
+    }
+    const tgMessageId = `tg_${tgMsg.message_id}`
+    const preview = args.caption?.trim() || `[${args.kind}]`
+
+    const { error: msgErr } = await db.from('messages').insert({
+      conversation_id: args.conversationId,
+      sender_type: 'bot',
+      content_type: args.kind,
+      content_text: args.caption ?? null,
+      message_id: tgMessageId,
+      status: 'sent',
+    })
+    if (msgErr) {
+      throw new Error(t('send.dbInsertFailed', { message: msgErr.message }))
+    }
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: preview,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', args.conversationId)
+      .eq('account_id', args.accountId)
+
+    return { whatsapp_message_id: tgMessageId }
+  }
 
   // Phone number, or the business-scoped user ID when Meta has never
   // given us a number for this customer (issue #519).
@@ -361,12 +468,15 @@ async function sendInteractiveViaMeta(
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()
 
-  // Scope the contact + whatsapp_config lookups by account_id —
-  // same defense-in-depth rationale as automations/meta-send.ts.
-  // Migration 017 moved both tables to account-scoped tenancy.
+  const { data: conv } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', input.conversationId)
+    .maybeSingle()
+
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, telegram_user_id')
     .eq('id', input.contactId)
     .eq('account_id', input.accountId)
     .maybeSingle()
@@ -377,6 +487,64 @@ async function sendInteractiveViaMeta(
   // Same for the conversation the message lands in — see
   // conversation-scope.ts (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, input.conversationId, input.accountId)
+
+  if (conv?.channel === 'telegram' && contact.telegram_user_id) {
+    const { botToken } = await loadAccountTelegramCredentials(db, input.accountId)
+
+    let body = input.bodyText
+    if (input.headerText) body = `*${input.headerText}*\n\n${body}`
+    if (input.footerText) body = `${body}\n\n_${input.footerText}_`
+
+    let inlineKeyboard: Array<Array<{ text: string; callbackData?: string }>> = []
+    if (input.kind === 'buttons') {
+      inlineKeyboard = input.buttons.map((b) => [
+        {
+          text: b.title,
+          callbackData: b.id,
+        },
+      ])
+    } else {
+      inlineKeyboard = input.sections.flatMap((sec) =>
+        sec.rows.map((r) => [
+          {
+            text: r.title + (r.description ? ` (${r.description})` : ''),
+            callbackData: r.id,
+          },
+        ])
+      )
+    }
+
+    const tgMsg = await sendMessage(botToken, {
+      chatId: contact.telegram_user_id,
+      text: body,
+      inlineKeyboard,
+    })
+    const tgMessageId = `tg_${tgMsg.message_id}`
+
+    const { error: msgErr } = await db.from('messages').insert({
+      conversation_id: input.conversationId,
+      sender_type: 'bot',
+      content_type: 'interactive',
+      content_text: body,
+      message_id: tgMessageId,
+      status: 'sent',
+    })
+    if (msgErr) {
+      throw new Error(t('send.dbInsertFailed', { message: msgErr.message }))
+    }
+
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: body,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.conversationId)
+      .eq('account_id', input.accountId)
+
+    return { whatsapp_message_id: tgMessageId }
+  }
 
   // Phone number, or the business-scoped user ID when Meta has never
   // given us a number for this customer (issue #519).

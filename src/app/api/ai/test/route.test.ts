@@ -100,4 +100,28 @@ describe('POST /api/ai/test stored key reuse', () => {
       { provider: 'openai_compatible', apiKey: 'new-key', baseUrl: 'https://1.1.1.1/v1' },
     ])
   })
+
+  it('accepts xai and google_gemini with valid keys', async () => {
+    const xaiRes = await post({
+      provider: 'xai',
+      model: 'grok-2',
+      api_key: 'xai-test-key',
+    })
+    expect(xaiRes.status).toBe(200)
+
+    const geminiRes = await post({
+      provider: 'google_gemini',
+      model: 'gemini-2.0-flash',
+      api_key: 'AIzaSyTest',
+    })
+    expect(geminiRes.status).toBe(200)
+  })
+
+  it('allows ollama test without requiring api_key', async () => {
+    const ollamaRes = await post({
+      provider: 'ollama',
+      model: 'llama3.3',
+    })
+    expect(ollamaRes.status).toBe(200)
+  })
 })

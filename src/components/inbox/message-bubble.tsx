@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Phone,
   Copy,
+  Lock,
   type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -386,6 +387,8 @@ export function MessageBubble({
   const time = format(new Date(message.created_at), "HH:mm");
   const failure = isAgent ? failureReason(message) : null;
 
+  const isInternal = Boolean(message.is_internal);
+
   // Row alignment + width cap are owned by <MessageActions> so its hover
   // group matches the bubble's content area, not the full row.
   return (
@@ -398,23 +401,31 @@ export function MessageBubble({
       <div
         className={cn(
           "relative rounded-2xl px-3 py-2",
-          isAgent
+          isInternal
+            ? "rounded-br-md border border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-200"
+            : isAgent
             ? "rounded-br-md bg-primary text-primary-foreground"
             : "rounded-bl-md bg-muted text-foreground",
         )}
       >
+        {isInternal && (
+          <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+            <Lock className="h-3 w-3" />
+            <span>Internal Note</span>
+          </div>
+        )}
         {reply && (
           <ReplyQuote
             authorLabel={reply.authorLabel}
             preview={reply.preview}
-            onPrimary={isAgent}
+            onPrimary={isAgent && !isInternal}
           />
         )}
         <MessageContent
           message={message}
           template={template}
           t={t}
-          isAgent={isAgent}
+          isAgent={isAgent && !isInternal}
           onOpenMedia={onOpenMedia}
         />
         <div
@@ -427,7 +438,7 @@ export function MessageBubble({
               (always outbound, so it sits on the primary fill). Lets
               agents tell an AI reply from their own / a Flow's at a
               glance. */}
-          {message.ai_generated && (
+          {message.ai_generated && !isInternal && (
             <span
               className="inline-flex items-center gap-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-foreground"
               title={t("aiBadgeTitle")}
@@ -439,16 +450,21 @@ export function MessageBubble({
           <span
             className={cn(
               "text-[10px]",
-              // Outbound bubbles sit on the primary fill, so the
-              // timestamp must read against that (not the neutral
-              // foreground) — otherwise it goes low-contrast in light
-              // mode. Inbound bubbles use the muted surface.
-              isAgent ? "text-primary-foreground/70" : "text-muted-foreground",
+              isInternal
+                ? "text-amber-700/80 dark:text-amber-400/80"
+                : isAgent
+                ? "text-primary-foreground/70"
+                : "text-muted-foreground",
             )}
           >
             {time}
           </span>
-          {isAgent && <StatusIcon status={message.status} title={failure} />}
+          {isAgent && !isInternal && <StatusIcon status={message.status} title={failure} />}
+          {isInternal && (
+            <span className="text-[10px] text-amber-700/70 dark:text-amber-400/70">
+              Team only
+            </span>
+          )}
         </div>
       </div>
       {failure && (

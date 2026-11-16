@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Conversation } from "@/types";
 import {
+  applyChannelFilter,
   applyInboxFilter,
   isAwaitingReply,
   isWindowClosing,
+  parseChannelFilter,
   parseInboxFilter,
 } from "./inbox-filters";
 
@@ -87,9 +89,41 @@ describe("applyInboxFilter", () => {
     expect(applyInboxFilter(list, "all", NOW)).toBe(list);
   });
 
+  it("filters resolved conversations", () => {
+    const resolvedList = [
+      ...list,
+      conv("resolved-1", { status: "resolved" }),
+    ];
+    expect(applyInboxFilter(resolvedList, "resolved", NOW).map((c) => c.id)).toEqual(["resolved-1"]);
+  });
+
   it("does not reorder the caller's array", () => {
     const before = list.map((c) => c.id);
     applyInboxFilter(list, "waiting", NOW);
     expect(list.map((c) => c.id)).toEqual(before);
+  });
+});
+
+describe("channel filtering", () => {
+  const multiChannelList = [
+    conv("wa-1", { channel: "whatsapp" }),
+    conv("wa-2", {}), // defaults to whatsapp
+    conv("tg-1", { channel: "telegram" }),
+    conv("bail-1", { channel: "baileys" }),
+  ];
+
+  it("parseChannelFilter validates known channels and defaults to all", () => {
+    expect(parseChannelFilter("whatsapp")).toBe("whatsapp");
+    expect(parseChannelFilter("telegram")).toBe("telegram");
+    expect(parseChannelFilter("baileys")).toBe("baileys");
+    expect(parseChannelFilter("unknown")).toBe("all");
+    expect(parseChannelFilter(null)).toBe("all");
+  });
+
+  it("filters by channel correctly", () => {
+    expect(applyChannelFilter(multiChannelList, "all")).toBe(multiChannelList);
+    expect(applyChannelFilter(multiChannelList, "whatsapp").map((c) => c.id)).toEqual(["wa-1", "wa-2"]);
+    expect(applyChannelFilter(multiChannelList, "telegram").map((c) => c.id)).toEqual(["tg-1"]);
+    expect(applyChannelFilter(multiChannelList, "baileys").map((c) => c.id)).toEqual(["bail-1"]);
   });
 });

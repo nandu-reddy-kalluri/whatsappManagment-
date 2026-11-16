@@ -3,7 +3,9 @@ import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import {
   engineSendInteractiveButtons,
   engineSendInteractiveList,
+  loadAccountTelegramCredentials,
 } from '@/lib/flows/meta-send'
+import { sendMessage } from '@/lib/telegram/api'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import {
   phoneVariants,
@@ -124,9 +126,15 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   // migration moved both tables to account-scoped tenancy, so the
   // check is the same defense-in-depth as before, just keyed on the
   // new tenancy column.
+  const { data: conv } = await db
+    .from('conversations')
+    .select('channel')
+    .eq('id', input.conversationId)
+    .maybeSingle()
+
   const { data: contact, error: contactErr } = await db
     .from('contacts')
-    .select('id, phone, wa_user_id')
+    .select('id, phone, wa_user_id, telegram_user_id')
     .eq('id', input.contactId)
     .eq('account_id', input.accountId)
     .maybeSingle()
@@ -137,6 +145,33 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   // Same for the conversation the message lands in — see
   // conversation-scope.ts (GHSA-m4fx-g6pr-hrw8).
   await assertConversationInAccount(db, input.conversationId, input.accountId)
+
+  if (conv?.channel === 'telegram' && contact.telegram_user_id && input.kind === 'text') {
+    const { botToken } = await loadAccountTelegramCredentials(db, input.accountId)
+    const tgMsg = await sendMessage(botToken, {
+      chatId: contact.telegram_user_id,
+      text: input.text,
+    })
+    const tgMessageId = `tg_${tgMsg.message_id}`
+    await db.from('messages').insert({
+      conversation_id: input.conversationId,
+      sender_type: 'bot',
+      content_type: 'text',
+      content_text: input.text,
+      message_id: tgMessageId,
+      status: 'sent',
+    })
+    await db
+      .from('conversations')
+      .update({
+        last_message_text: input.text,
+        last_message_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.conversationId)
+      .eq('account_id', input.accountId)
+    return { whatsapp_message_id: tgMessageId }
+  }
 
   // Phone number, or the business-scoped user ID when Meta has never
   // given us a number for this customer (issue #519).

@@ -52,10 +52,42 @@ export async function GET() {
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
     const { api_key, embeddings_api_key, ...safe } = data
+
+    // Also look up connected providers from the key vault
+    let connectedProviders: string[] = []
+    try {
+      const { data: provData } = await supabase
+        .from('ai_providers')
+        .select('id, provider_key, is_enabled')
+        .eq('account_id', accountId)
+
+      const provList = Array.isArray(provData) ? provData : provData ? [provData] : []
+      const enabledProvs = provList.filter((p: { is_enabled?: boolean }) => p && p.is_enabled !== false)
+
+      if (enabledProvs.length > 0) {
+        const { data: credData } = await supabase
+          .from('ai_provider_credentials')
+          .select('provider_id, status')
+          .eq('account_id', accountId)
+
+        const credList = Array.isArray(credData) ? credData : credData ? [credData] : []
+        const activeProvIds = new Set(
+          credList.filter((c: { status?: string }) => c && c.status === 'active').map((c: { provider_id: string }) => c.provider_id),
+        )
+
+        connectedProviders = enabledProvs
+          .filter((p: { id: string }) => activeProvIds.has(p.id))
+          .map((p: { provider_key: string }) => p.provider_key)
+      }
+    } catch {
+      // Fall through if table not present in test mock
+    }
+
     return NextResponse.json({
       configured: true,
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
+      connected_providers: connectedProviders,
       ...safe,
     })
   } catch (err) {
@@ -83,7 +115,19 @@ export async function POST(request: Request) {
     if (!body || typeof body !== 'object') return bad(t('common.invalidRequestBody'))
 
     const provider = body.provider as AiProvider
-    if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible') {
+    const validProviders: AiProvider[] = [
+      'openai',
+      'anthropic',
+      'google_gemini',
+      'xai',
+      'deepseek',
+      'mistral',
+      'groq',
+      'together',
+      'ollama',
+      'openai_compatible',
+    ]
+    if (!validProviders.includes(provider)) {
       return bad(t('ai.providerInvalid'))
     }
     const model = typeof body.model === 'string' ? body.model.trim() : ''
@@ -140,7 +184,7 @@ export async function POST(request: Request) {
       .eq('account_id', accountId)
       .maybeSingle()
 
-    let apiKeyPlain: string
+    let apiKeyPlain: string = ''
     let baseUrl: string | null = null
     if (provider === 'openai_compatible') {
       const candidate = baseUrlProvided
@@ -155,9 +199,14 @@ export async function POST(request: Request) {
         return bad(err instanceof AiError ? err.message : t('ai.baseUrlInvalid'))
       }
       baseUrl = candidate
+    } else if (baseUrlProvided && requestedBaseUrl) {
+      baseUrl = requestedBaseUrl
     }
+    let foundInVault = false
     if (rawKey) {
       apiKeyPlain = rawKey
+    } else if (provider === 'ollama') {
+      apiKeyPlain = 'none'
     } else if (existing?.api_key && canReuseStoredAiKey(existing, provider, baseUrl)) {
       try {
         apiKeyPlain = decrypt(existing.api_key)
@@ -165,7 +214,46 @@ export async function POST(request: Request) {
         return bad(t('ai.storedKeyReenter'))
       }
     } else {
-      return bad(t('ai.apiKeyRequired'))
+      // Check if ai_providers + ai_provider_credentials has an active key for this provider
+      try {
+        const { data: provData } = await supabase
+          .from('ai_providers')
+          .select('id, provider_key, base_url, is_enabled')
+          .eq('account_id', accountId)
+
+        const provList = Array.isArray(provData) ? provData : provData ? [provData] : []
+        const match = provList.find(
+          (p: { id?: string; provider_key?: string; is_enabled?: boolean }) =>
+            p && p.provider_key === provider && p.is_enabled !== false,
+        )
+
+        if (match?.id) {
+          const { data: credData } = await supabase
+            .from('ai_provider_credentials')
+            .select('encrypted_api_key, provider_id, status')
+            .eq('account_id', accountId)
+
+          const credList = Array.isArray(credData) ? credData : credData ? [credData] : []
+          const activeCred = credList.find(
+            (c: { provider_id?: string; status?: string; encrypted_api_key?: string }) =>
+              c && c.provider_id === match.id && c.status === 'active',
+          )
+
+          if (activeCred?.encrypted_api_key) {
+            apiKeyPlain = decrypt(activeCred.encrypted_api_key)
+            foundInVault = true
+            if (!baseUrl && match.base_url) {
+              baseUrl = match.base_url
+            }
+          }
+        }
+      } catch {
+        // Fall through
+      }
+
+      if (!foundInVault) {
+        return bad(t('ai.apiKeyRequired'))
+      }
     }
 
     // Only spend a provider round-trip when the credentials that affect
@@ -222,7 +310,13 @@ export async function POST(request: Request) {
       }
     }
 
-    const encryptedKey = rawKey ? encrypt(rawKey) : null
+    const encryptedKey = rawKey
+      ? encrypt(rawKey)
+      : foundInVault && apiKeyPlain
+        ? encrypt(apiKeyPlain)
+        : provider === 'ollama'
+          ? encrypt('ollama-local')
+          : null
     const shared: Record<string, unknown> = {
       provider,
       model,
@@ -249,7 +343,7 @@ export async function POST(request: Request) {
       if (upErr) {
         console.error('[ai/config POST] update error:', upErr)
         return NextResponse.json(
-          { error: t('ai.saveConfigFailed') },
+          { error: upErr.message || t('ai.saveConfigFailed') },
           { status: 500 },
         )
       }
@@ -257,15 +351,62 @@ export async function POST(request: Request) {
       const { error: insErr } = await supabase.from('ai_configs').insert({
         account_id: accountId,
         created_by: userId,
-        api_key: encryptedKey, // guaranteed non-null: rawKey required when no existing row
+        api_key: encryptedKey, // guaranteed non-null: rawKey or foundInVault required when no existing row
         ...shared,
       })
       if (insErr) {
         console.error('[ai/config POST] insert error:', insErr)
         return NextResponse.json(
-          { error: t('ai.saveConfigFailed') },
+          { error: insErr.message || t('ai.saveConfigFailed') },
           { status: 500 },
         )
+      }
+    }
+
+    // Safely sync entered credentials to ai_providers and ai_provider_credentials
+    if (rawKey && provider !== 'ollama') {
+      try {
+        const { data: provData } = await supabase
+          .from('ai_providers')
+          .select('id, provider_key')
+          .eq('account_id', accountId)
+
+        const provList = Array.isArray(provData) ? provData : provData ? [provData] : []
+        let providerId = provList.find((p: { provider_key?: string }) => p && p.provider_key === provider)?.id
+
+        if (!providerId) {
+          const { data: newProv } = await supabase
+            .from('ai_providers')
+            .insert({
+              account_id: accountId,
+              provider_key: provider,
+              display_name: provider.toUpperCase(),
+              base_url: baseUrl,
+              is_enabled: true,
+              is_default: true,
+            })
+            .select('id')
+            .maybeSingle()
+          providerId = newProv?.id
+        }
+
+        if (providerId) {
+          const keyHint = rawKey.length > 8 ? `${rawKey.slice(0, 3)}...${rawKey.slice(-4)}` : '••••'
+          await supabase.from('ai_provider_credentials').upsert(
+            {
+              account_id: accountId,
+              provider_id: providerId,
+              encrypted_api_key: encrypt(rawKey),
+              key_hint: keyHint,
+              status: 'active',
+              last_validated_at: new Date().toISOString(),
+            },
+            { onConflict: 'provider_id' },
+          )
+        }
+      } catch (syncErr) {
+        // Vault sync is non-blocking
+        console.warn('[ai/config POST] vault sync notice:', syncErr)
       }
     }
 

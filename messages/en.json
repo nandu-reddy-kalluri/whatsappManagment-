@@ -23,6 +23,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "bookings": "Bookings & Calendar",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -60,9 +61,16 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "bookings": "Bookings & Calendar",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
+    "flows": "Flows",
+    "models": "Model Hub",
+    "aiAgents": "AI Agents",
+    "knowledge": "Knowledge Base",
+    "analytics": "Analytics",
+    "system": "System Health",
     "settings": "Settings",
     "openMenu": "Open menu",
     "openAccountMenu": "Open account menu",
@@ -765,6 +773,8 @@
   },
   "Pipelines": {
     "page": {
+      "title": "Sales Pipelines",
+      "subtitle": "Track customer opportunities and manage deal stages from lead qualification to closed sales",
       "selectPipeline": "Select Pipeline",
       "noPipelinesYet": "No pipelines yet",
       "managePipelines": "Manage Pipelines",
@@ -1363,7 +1373,7 @@
     "list": {
       "title": "Flows",
       "beta": "Beta",
-      "description": "Build branching, button-driven WhatsApp conversations. Useful for menus, FAQs, and triage before a human steps in.",
+      "description": "Build interactive, button-driven conversations for WhatsApp and Telegram. Useful for menus, lead capture, FAQs, and triage before a human steps in.",
       "newFlow": "New flow",
       "statusDraft": "Draft",
       "statusActive": "Active",
@@ -1514,7 +1524,8 @@
       "categories": {
         "messaging": "Messaging",
         "logic": "Logic & data",
-        "flow": "Flow control"
+        "flow": "Flow control",
+        "integration": "Integrations & AI"
       },
       "nodes": {
         "start": {
@@ -1556,6 +1567,22 @@
         "end": {
           "label": "End",
           "blurb": "Ends the flow"
+        },
+        "group": {
+          "label": "Group",
+          "blurb": "Groups steps into an executable container block"
+        },
+        "ai_agent": {
+          "label": "AI Agent",
+          "blurb": "Invokes Central Agent Runtime with ReAct tools and RAG"
+        },
+        "http_fetch": {
+          "label": "HTTP Request",
+          "blurb": "Makes SSRF-guarded outbound HTTP request"
+        },
+        "wait": {
+          "label": "Wait / Delay",
+          "blurb": "Delays flow execution for a specified duration"
         }
       }
     },
@@ -1975,6 +2002,8 @@
       "security": "Login & security",
       "appearance": "Appearance",
       "whatsapp": "WhatsApp",
+      "baileys": "WhatsApp Web",
+      "telegram": "Telegram",
       "templates": "Templates",
       "quick-replies": "Quick replies",
       "fields": "Fields & tags",
@@ -2652,6 +2681,22 @@
       "setTagNeedsTag": "Set-tag needs a tag to apply.",
       "setTagNeedsNext": "Set-tag must point to a next node.",
       "setTagMissingNext": "Set-tag points to non-existent node \"{key}\".",
+      "groupNeedsTitle": "Group node must have a title.",
+      "groupNeedsBlocks": "Group node must contain at least one block.",
+      "blockNeedsId": "Block {n} in group must have a unique ID.",
+      "duplicateBlockId": "Duplicate block ID \"{id}\" in group.",
+      "groupMissingNext": "Group points to non-existent node \"{key}\".",
+      "aiAgentNeedsOutputVar": "AI Agent node must specify an output variable.",
+      "invalidOutputVar": "Output variable \"{key}\" must start with a letter/underscore and contain only alphanumerics and underscores.",
+      "aiAgentNeedsNext": "AI Agent node must point to a next node.",
+      "aiAgentMissingNext": "AI Agent points to non-existent node \"{key}\".",
+      "httpFetchNeedsUrl": "HTTP Fetch node needs a valid URL.",
+      "httpFetchNeedsMethod": "HTTP Fetch method must be GET, POST, PUT, PATCH, or DELETE.",
+      "httpFetchNeedsNext": "HTTP Fetch node must point to a next node.",
+      "httpFetchMissingNext": "HTTP Fetch points to non-existent node \"{key}\".",
+      "waitNeedsValidDelay": "Wait node delay must be between 1 and 604800 seconds (7 days).",
+      "waitNeedsNext": "Wait node must point to a next node.",
+      "waitMissingNext": "Wait points to non-existent node \"{key}\".",
       "unknownNodeType": "Unknown node type \"{type}\"."
     },
     "automations": {

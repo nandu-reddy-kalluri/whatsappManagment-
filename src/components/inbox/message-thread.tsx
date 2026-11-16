@@ -27,10 +27,14 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  Sparkles,
+  UserCheck,
+  CheckCircle2,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { deriveHandoffState, type HandoffState } from "@/lib/inbox/handoff-state-machine";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +42,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
 import { MessageActions } from "./message-actions";
 import { MediaLightbox } from "./media-lightbox";
@@ -157,6 +160,7 @@ const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string 
   { label: "Open", value: "open", color: "text-primary" },
   { label: "Pending", value: "pending", color: "text-amber-400" },
   { label: "Closed", value: "closed", color: "text-muted-foreground" },
+  { label: "Resolved", value: "resolved", color: "text-emerald-500" },
 ];
 
 /**
@@ -574,19 +578,20 @@ export function MessageThread({
   }, [messages]);
 
   const handleSend = useCallback(
-    async (text: string, replyToId?: string) => {
+    async (text: string, replyToId?: string, isInternal?: boolean) => {
       if (!conversation) return;
 
       const tempId = newTempMessageId();
 
-      // Optimistic update — shows the message immediately with "sending" status
+      // Optimistic update — shows the message immediately
       const optimisticMsg: Message = {
         id: tempId,
         conversation_id: conversation.id,
         sender_type: "agent",
         content_type: "text",
         content_text: text,
-        status: "sending",
+        status: isInternal ? "sent" : "sending",
+        is_internal: isInternal,
         created_at: new Date().toISOString(),
         reply_to_message_id: replyToId,
       };
@@ -602,6 +607,7 @@ export function MessageThread({
             message_type: "text",
             content_text: text,
             reply_to_message_id: replyToId,
+            is_internal: isInternal,
           }),
         });
 
@@ -884,7 +890,7 @@ export function MessageThread({
         preview: buildReplyPreview(msg, tQuote),
       });
     },
-    [authorLabelFor],
+    [authorLabelFor, tQuote],
   );
 
   // Single reaction-set primitive. emoji === "" removes; otherwise adds/swaps.
@@ -970,6 +976,45 @@ export function MessageThread({
     [conversation, onAssignChange, t],
   );
 
+  const handleHandoffTransition = useCallback(
+    async (targetState: HandoffState) => {
+      if (!conversation) return;
+      try {
+        const res = await fetch(`/api/conversations/${conversation.id}/handoff`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetState,
+            actorType: "agent",
+            agentId: user?.id,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data.error || "Failed to transition state");
+          return;
+        }
+        toast.success(`Handoff state: ${targetState.replace(/_/g, " ")}`);
+        if (targetState === "resolved") {
+          onStatusChange(conversation.id, "resolved");
+        } else if (targetState === "human_active" || targetState === "waiting_for_human") {
+          onStatusChange(conversation.id, "pending");
+          if (targetState === "human_active" && user?.id) {
+            onAssignChange(conversation.id, user.id);
+          }
+        } else if (targetState === "ai_active") {
+          onStatusChange(conversation.id, "open");
+          onAssignChange(conversation.id, null);
+        }
+        if (onRefresh) onRefresh();
+      } catch (err) {
+        console.error("Handoff transition failed:", err);
+        toast.error("Failed to update handoff state");
+      }
+    },
+    [conversation, user?.id, onStatusChange, onAssignChange, onRefresh]
+  );
+
   // Empty state — same WhatsApp-style doodle background as the active
   // thread below, so swapping between empty/selected doesn't change the
   // pattern under the user's eye.
@@ -999,6 +1044,7 @@ export function MessageThread({
   const assignLabel = assignedAgentId
     ? (currentAssignee?.full_name ?? t("assigned"))
     : t("assign");
+  const handoffState = deriveHandoffState(conversation);
 
   return (
     // `min-w-0` is load-bearing: the page already puts min-w-0 on the
@@ -1047,9 +1093,73 @@ export function MessageThread({
             <Clock className="h-3 w-3" />
             {sessionInfo.remaining}
           </Badge>
+
+          {/* Handoff State Badge */}
+          {handoffState === "ai_active" && (
+            <Badge variant="outline" className="hidden gap-1 border-purple-500/20 bg-purple-500/10 text-[10px] text-purple-600 dark:text-purple-400 sm:inline-flex">
+              <Sparkles className="h-3 w-3" />
+              AI Active
+            </Badge>
+          )}
+          {handoffState === "waiting_for_human" && (
+            <Badge variant="outline" className="hidden gap-1 border-amber-500/20 bg-amber-500/10 text-[10px] text-amber-600 dark:text-amber-400 animate-pulse sm:inline-flex">
+              <Clock className="h-3 w-3" />
+              Waiting for Agent
+            </Badge>
+          )}
+          {handoffState === "human_active" && (
+            <Badge variant="outline" className="hidden gap-1 border-emerald-500/20 bg-emerald-500/10 text-[10px] text-emerald-600 dark:text-emerald-400 sm:inline-flex">
+              <UserCheck className="h-3 w-3" />
+              Agent Active
+            </Badge>
+          )}
+          {handoffState === "resolved" && (
+            <Badge variant="outline" className="hidden gap-1 border-slate-500/20 bg-slate-500/10 text-[10px] text-slate-600 dark:text-slate-400 sm:inline-flex">
+              <CheckCircle2 className="h-3 w-3" />
+              Resolved
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Quick Handoff Controls */}
+          {handoffState !== "human_active" && handoffState !== "resolved" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleHandoffTransition("human_active")}
+              className="h-7 px-2 text-xs gap-1 border-emerald-500/30 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+              title="Claim conversation for human agent"
+            >
+              <UserCheck className="h-3 w-3" />
+              Claim
+            </Button>
+          )}
+          {handoffState !== "resolved" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleHandoffTransition("resolved")}
+              className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+              title="Mark conversation as resolved"
+            >
+              <CheckCircle2 className="h-3 w-3" />
+              Resolve
+            </Button>
+          )}
+          {handoffState !== "ai_active" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleHandoffTransition("ai_active")}
+              className="h-7 px-2 text-xs gap-1 border-purple-500/30 text-purple-600 hover:bg-purple-500/10 dark:text-purple-400"
+              title="Resume AI runtime auto-reply"
+            >
+              <Sparkles className="h-3 w-3" />
+              Resume AI
+            </Button>
+          )}
+
           {/* Contact-panel toggle — desktop only. The contact sidebar
               eats a chunk of horizontal width that crowds the thread on
               smaller laptops; this lets agents reclaim it when they just

@@ -823,6 +823,191 @@ function validateNode(
       break;
     }
 
+    case "group": {
+      const cfg = node.config as {
+        title?: string;
+        blocks?: Array<{ id?: string }>;
+        next_node_key?: string;
+      };
+      if (!cfg.title || !cfg.title.trim()) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "title",
+          message: t("groupNeedsTitle"),
+        });
+      }
+      if (!Array.isArray(cfg.blocks) || cfg.blocks.length === 0) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "blocks",
+          message: t("groupNeedsBlocks"),
+        });
+      } else {
+        const seenBlockIds = new Set<string>();
+        cfg.blocks.forEach((block, i) => {
+          if (!block.id) {
+            issues.push({
+              severity: "error",
+              scope: "node",
+              node_key: node.node_key,
+              field: `blocks.${i}.id`,
+              message: t("blockNeedsId", { n: i + 1 }),
+            });
+          } else if (seenBlockIds.has(block.id)) {
+            issues.push({
+              severity: "error",
+              scope: "node",
+              node_key: node.node_key,
+              field: `blocks.${i}.id`,
+              message: t("duplicateBlockId", { id: block.id }),
+            });
+          }
+          if (block.id) seenBlockIds.add(block.id);
+        });
+      }
+      if (cfg.next_node_key && !knownKeys.has(cfg.next_node_key)) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("groupMissingNext", { key: cfg.next_node_key }),
+        });
+      }
+      break;
+    }
+
+    case "ai_agent": {
+      const cfg = node.config as {
+        output_var?: string;
+        next_node_key?: string;
+      };
+      if (!cfg.output_var || !cfg.output_var.trim()) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "output_var",
+          message: t("aiAgentNeedsOutputVar"),
+        });
+      } else if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(cfg.output_var)) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "output_var",
+          message: t("invalidOutputVar", { key: cfg.output_var }),
+        });
+      }
+      if (!cfg.next_node_key) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("aiAgentNeedsNext"),
+        });
+      } else if (!knownKeys.has(cfg.next_node_key)) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("aiAgentMissingNext", { key: cfg.next_node_key }),
+        });
+      }
+      break;
+    }
+
+    case "http_fetch": {
+      const cfg = node.config as {
+        url?: string;
+        method?: string;
+        next_node_key?: string;
+      };
+      if (!cfg.url || !cfg.url.trim()) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "url",
+          message: t("httpFetchNeedsUrl"),
+        });
+      }
+      if (
+        !cfg.method ||
+        !["GET", "POST", "PUT", "PATCH", "DELETE"].includes(cfg.method)
+      ) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "method",
+          message: t("httpFetchNeedsMethod"),
+        });
+      }
+      if (!cfg.next_node_key) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("httpFetchNeedsNext"),
+        });
+      } else if (!knownKeys.has(cfg.next_node_key)) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("httpFetchMissingNext", { key: cfg.next_node_key }),
+        });
+      }
+      break;
+    }
+
+    case "wait": {
+      const cfg = node.config as {
+        delay_seconds?: number;
+        next_node_key?: string;
+      };
+      if (
+        typeof cfg.delay_seconds !== "number" ||
+        cfg.delay_seconds <= 0 ||
+        cfg.delay_seconds > 604800
+      ) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "delay_seconds",
+          message: t("waitNeedsValidDelay"),
+        });
+      }
+      if (!cfg.next_node_key) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("waitNeedsNext"),
+        });
+      } else if (!knownKeys.has(cfg.next_node_key)) {
+        issues.push({
+          severity: "error",
+          scope: "node",
+          node_key: node.node_key,
+          field: "next_node_key",
+          message: t("waitMissingNext", { key: cfg.next_node_key }),
+        });
+      }
+      break;
+    }
+
     case "handoff":
     case "end":
       // Terminal nodes have no outgoing edges; nothing to validate
@@ -873,7 +1058,11 @@ function outgoingEdges(node: NodeInput): string[] {
     case "send_message":
     case "send_media":
     case "collect_input":
-    case "set_tag": {
+    case "set_tag":
+    case "group":
+    case "ai_agent":
+    case "http_fetch":
+    case "wait": {
       const cfg = node.config as { next_node_key?: string };
       return cfg.next_node_key ? [cfg.next_node_key] : [];
     }

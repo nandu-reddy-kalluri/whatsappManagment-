@@ -60,6 +60,30 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         filters.push((r) => (readColumn(r, column) ?? null) === value);
         return builder;
       },
+      not: (column: string, operator: string, value: unknown) => {
+        if (operator === "is") {
+          filters.push((r) => (readColumn(r, column) ?? null) !== value);
+        } else if (operator === "eq") {
+          filters.push((r) => readColumn(r, column) !== value);
+        }
+        return builder;
+      },
+      lte: (column: string, value: unknown) => {
+        filters.push((r) => {
+          const val = readColumn(r, column);
+          if (val === null || val === undefined) return false;
+          return String(val) <= String(value);
+        });
+        return builder;
+      },
+      gte: (column: string, value: unknown) => {
+        filters.push((r) => {
+          const val = readColumn(r, column);
+          if (val === null || val === undefined) return false;
+          return String(val) >= String(value);
+        });
+        return builder;
+      },
       in: (column: string, values: unknown[]) => {
         filters.push((r) => values.includes(readColumn(r, column)));
         return builder;
@@ -91,6 +115,11 @@ export function createFakeDb(tables: FakeTables, failingTables: ReadonlySet<stri
         });
         tables[table].push(...inserted);
         return builder;
+      },
+      single: async () => {
+        const result = execute();
+        const data = Array.isArray(result.data) ? (result.data[0] ?? null) : null;
+        return { data, error: result.error };
       },
       maybeSingle: async () => {
         const result = execute();

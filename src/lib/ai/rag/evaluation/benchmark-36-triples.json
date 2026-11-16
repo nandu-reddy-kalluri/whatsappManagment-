@@ -1,0 +1,294 @@
+{
+  "version": "1.0.0",
+  "description": "Reproducible 36-triple ground-truth evaluation dataset covering all 6 document formats (PDF, DOCX, CSV, Markdown, TXT, Web Crawl) for Phase 5 RAG benchmarking.",
+  "triples": [
+    {
+      "id": "eval-pdf-01",
+      "query": "What is the return and exchange window for enterprise hardware products?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-warranty-policy"],
+      "referenceAnswer": "Enterprise hardware products have a 30-day return window and a 1-year standard replacement warranty.",
+      "keyFacts": ["30-day return window", "1-year standard replacement warranty"]
+    },
+    {
+      "id": "eval-pdf-02",
+      "query": "What are the SLA resolution times for Priority 1 enterprise support tickets?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-sla-handbook"],
+      "referenceAnswer": "Priority 1 enterprise support tickets have a 15-minute response SLA and a 4-hour target resolution time.",
+      "keyFacts": ["15-minute response SLA", "4-hour target resolution time"]
+    },
+    {
+      "id": "eval-pdf-03",
+      "query": "What compliance certifications does the cloud infrastructure platform hold?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-compliance-overview"],
+      "referenceAnswer": "The cloud infrastructure platform is certified under SOC 2 Type II, ISO 27001, and HIPAA compliance frameworks.",
+      "keyFacts": ["SOC 2 Type II", "ISO 27001", "HIPAA compliance"]
+    },
+    {
+      "id": "eval-pdf-04",
+      "query": "What are the data retention and destruction policies for deleted customer accounts?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-retention-policy"],
+      "referenceAnswer": "Deleted customer account data is retained in encrypted backups for 30 days before permanent cryptographic erasure.",
+      "keyFacts": ["encrypted backups for 30 days", "permanent cryptographic erasure"]
+    },
+    {
+      "id": "eval-pdf-05",
+      "query": "How is multi-region database failover handled during outages?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-disaster-recovery"],
+      "referenceAnswer": "Multi-region failover triggers automatically within 60 seconds with an RPO under 5 seconds and an RTO under 2 minutes.",
+      "keyFacts": ["triggers automatically within 60 seconds", "RPO under 5 seconds", "RTO under 2 minutes"]
+    },
+    {
+      "id": "eval-pdf-06",
+      "query": "What are the annual subscription discounts available for multi-year contracts?",
+      "format": "pdf",
+      "expectedDocumentIds": ["doc-pdf-pricing-guide"],
+      "referenceAnswer": "Two-year contracts receive a 15% discount, while three-year upfront commitments receive a 25% discount.",
+      "keyFacts": ["Two-year contracts receive a 15% discount", "three-year upfront commitments receive a 25% discount"]
+    },
+    {
+      "id": "eval-docx-01",
+      "query": "What is the procedure for requesting a custom feature development in contract negotiations?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-sales-handbook"],
+      "referenceAnswer": "Custom feature requests must be vetted by the solutions architecture team and require VP of Product sign-off.",
+      "keyFacts": ["vetted by the solutions architecture team", "VP of Product sign-off"]
+    },
+    {
+      "id": "eval-docx-02",
+      "query": "What are the mandatory onboarding steps for new sales enterprise clients?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-client-onboarding"],
+      "referenceAnswer": "Client onboarding includes a technical kickoff, SSO setup, sandbox configuration, and admin certification training.",
+      "keyFacts": ["technical kickoff", "SSO setup", "sandbox configuration", "admin certification training"]
+    },
+    {
+      "id": "eval-docx-03",
+      "query": "What guidelines must agents follow when initiating human handoff on WhatsApp?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-agent-protocols"],
+      "referenceAnswer": "Agents must provide a reason tag, summarize previous interaction notes, and notify the queue within 30 seconds.",
+      "keyFacts": ["provide a reason tag", "summarize previous interaction notes", "notify the queue within 30 seconds"]
+    },
+    {
+      "id": "eval-docx-04",
+      "query": "How should billing disputes over usage overages be investigated and credited?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-billing-playbook"],
+      "referenceAnswer": "Billing disputes require reviewing ai_usage_log tokens; customer success managers may authorize credits up to $500.",
+      "keyFacts": ["reviewing ai_usage_log tokens", "authorize credits up to $500"]
+    },
+    {
+      "id": "eval-docx-05",
+      "query": "What security measures are required for third-party webhook integrations?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-security-guidelines"],
+      "referenceAnswer": "Third-party webhooks must use HTTPS endpoints, HMAC-SHA256 signature verification, and avoid RFC 1918 private IP addresses.",
+      "keyFacts": ["HTTPS endpoints", "HMAC-SHA256 signature verification", "avoid RFC 1918 private IP addresses"]
+    },
+    {
+      "id": "eval-docx-06",
+      "query": "What is the partner commission tier structure for certified CRM resellers?",
+      "format": "docx",
+      "expectedDocumentIds": ["doc-docx-partner-program"],
+      "referenceAnswer": "Certified Silver partners earn a 10% recurring margin, Gold partners earn 20%, and Platinum partners receive 30%.",
+      "keyFacts": ["Silver partners earn a 10% recurring margin", "Gold partners earn 20%", "Platinum partners receive 30%"]
+    },
+    {
+      "id": "eval-csv-01",
+      "query": "What is the price and minimum seats for the Enterprise Growth tier?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-tier-matrix"],
+      "referenceAnswer": "The Enterprise Growth tier is $79 per user per month with a minimum requirement of 25 seats.",
+      "keyFacts": ["$79 per user per month", "minimum requirement of 25 seats"]
+    },
+    {
+      "id": "eval-csv-02",
+      "query": "What are the token rate limits for Anthropic Claude 3.5 Sonnet on standard tier?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-provider-quotas"],
+      "referenceAnswer": "Anthropic Claude 3.5 Sonnet allows 40,000 tokens per minute and 1,000 requests per minute on the standard tier.",
+      "keyFacts": ["40,000 tokens per minute", "1,000 requests per minute"]
+    },
+    {
+      "id": "eval-csv-03",
+      "query": "Which country code has the lowest per-message WhatsApp business conversation rate?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-whatsapp-rates"],
+      "referenceAnswer": "India (country code +91) has the lowest conversation rate at $0.0099 per service conversation.",
+      "keyFacts": ["India", "country code +91", "$0.0099 per service conversation"]
+    },
+    {
+      "id": "eval-csv-04",
+      "query": "What is the maximum payload size and timeout limit for CRM deal webhook notifications?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-system-limits"],
+      "referenceAnswer": "Deal webhooks allow a maximum payload of 1MB and enforce a hard HTTP timeout of 5000 milliseconds.",
+      "keyFacts": ["maximum payload of 1MB", "hard HTTP timeout of 5000 milliseconds"]
+    },
+    {
+      "id": "eval-csv-05",
+      "query": "What are the supported language codes for automatic agent translation?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-localization-codes"],
+      "referenceAnswer": "The supported translation codes are en for English, te for Telugu, and hi for Hindi.",
+      "keyFacts": ["en for English", "te for Telugu", "hi for Hindi"]
+    },
+    {
+      "id": "eval-csv-06",
+      "query": "What is the vector dimension size and cost per 1M tokens for OpenAI text-embedding-3-small?",
+      "format": "csv",
+      "expectedDocumentIds": ["doc-csv-embedding-costs"],
+      "referenceAnswer": "OpenAI text-embedding-3-small has 1536 dimensions and costs $0.02 per 1M tokens.",
+      "keyFacts": ["1536 dimensions", "$0.02 per 1M tokens"]
+    },
+    {
+      "id": "eval-md-01",
+      "query": "How do you configure Reciprocal Rank Fusion parameters in hybrid search?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-rag-architecture"],
+      "referenceAnswer": "RRF combines vector cosine distance and tsvector full-text search ranks using a constant k factor of 60.",
+      "keyFacts": ["vector cosine distance", "tsvector full-text search", "constant k factor of 60"]
+    },
+    {
+      "id": "eval-md-02",
+      "query": "What headers are required for authenticating REST API requests to the agent runtime?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-api-authentication"],
+      "referenceAnswer": "Requests require an Authorization header with Bearer token and an X-Account-ID header identifying the tenant.",
+      "keyFacts": ["Authorization header with Bearer token", "X-Account-ID header identifying the tenant"]
+    },
+    {
+      "id": "eval-md-03",
+      "query": "How is conversational memory truncated when token limits are reached?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-memory-management"],
+      "referenceAnswer": "Recent messages are preserved while older messages are sliding-window trimmed and flagged with truncated: true.",
+      "keyFacts": ["Recent messages are preserved", "older messages are sliding-window trimmed", "truncated: true"]
+    },
+    {
+      "id": "eval-md-04",
+      "query": "What defenses prevent SSRF attacks during custom webhook execution?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-security-sandbox"],
+      "referenceAnswer": "SSRF defense enforces HTTPS protocol, validates resolved DNS IPs against private IP ranges, and uses manual redirect inspection.",
+      "keyFacts": ["enforces HTTPS protocol", "resolves DNS IPs against private IP ranges", "manual redirect inspection"]
+    },
+    {
+      "id": "eval-md-05",
+      "query": "How are immutable agent version snapshots published?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-versioning-guide"],
+      "referenceAnswer": "Publishing increments version_number, clones system prompt, model parameters, and toolsConfig, and updates current_version_id atomically.",
+      "keyFacts": ["increments version_number", "clones system prompt, model parameters, and toolsConfig", "updates current_version_id atomically"]
+    },
+    {
+      "id": "eval-md-06",
+      "query": "What is the format of untrusted context boundary tags in retrieved knowledge?",
+      "format": "markdown",
+      "expectedDocumentIds": ["doc-md-prompt-hardening"],
+      "referenceAnswer": "Untrusted knowledge is enclosed in <retrieved_knowledge_chunk> tags with document_id and page attributes alongside a system notice.",
+      "keyFacts": ["<retrieved_knowledge_chunk> tags", "document_id and page attributes", "system notice"]
+    },
+    {
+      "id": "eval-txt-01",
+      "query": "What are the standard office operating hours for customer support?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-office-hours"],
+      "referenceAnswer": "Customer support operates Monday through Friday from 8:00 AM to 8:00 PM Eastern Standard Time.",
+      "keyFacts": ["Monday through Friday", "8:00 AM to 8:00 PM Eastern Standard Time"]
+    },
+    {
+      "id": "eval-txt-02",
+      "query": "What is the emergency hotline phone number for platform outages?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-emergency-contacts"],
+      "referenceAnswer": "The emergency platform outage hotline is +1-800-555-0199 accessible 24/7 for Enterprise tier customers.",
+      "keyFacts": ["+1-800-555-0199", "24/7 for Enterprise tier customers"]
+    },
+    {
+      "id": "eval-txt-03",
+      "query": "What steps should be taken if a WhatsApp phone number disconnects?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-whatsapp-troubleshooting"],
+      "referenceAnswer": "Check Meta Business Manager webhook verification, verify access token validity, and re-scan the QR code if using Baileys.",
+      "keyFacts": ["Meta Business Manager webhook verification", "verify access token validity", "re-scan the QR code"]
+    },
+    {
+      "id": "eval-txt-04",
+      "query": "How do users request data export under GDPR regulations?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-gdpr-procedures"],
+      "referenceAnswer": "Users submit an export request via account settings or privacy@example.com; reports are compiled within 72 hours.",
+      "keyFacts": ["account settings or privacy@example.com", "compiled within 72 hours"]
+    },
+    {
+      "id": "eval-txt-05",
+      "query": "What is the default retention period for conversation transcripts?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-data-retention"],
+      "referenceAnswer": "Conversation transcripts are retained for 90 days by default, configurable up to 365 days on Enterprise plans.",
+      "keyFacts": ["retained for 90 days by default", "configurable up to 365 days on Enterprise plans"]
+    },
+    {
+      "id": "eval-txt-06",
+      "query": "What are the system requirements for self-hosting the WhatsApp webhook worker?",
+      "format": "txt",
+      "expectedDocumentIds": ["doc-txt-worker-requirements"],
+      "referenceAnswer": "The worker requires Node.js 20+, 2GB RAM minimum, and persistent disk storage for session authentication tokens.",
+      "keyFacts": ["Node.js 20+", "2GB RAM minimum", "persistent disk storage for session authentication tokens"]
+    },
+    {
+      "id": "eval-crawl-01",
+      "query": "What is the pricing model for the AI agent builder add-on?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-pricing-page"],
+      "referenceAnswer": "The AI agent builder add-on is $49/month per active agent plus standard provider token pass-through costs.",
+      "keyFacts": ["$49/month per active agent", "standard provider token pass-through costs"]
+    },
+    {
+      "id": "eval-crawl-02",
+      "query": "What third-party CRM platforms can be synced bidirectionally?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-integrations-page"],
+      "referenceAnswer": "HubSpot, Salesforce, Zoho CRM, and Pipedrive support bidirectional contact and deal synchronization.",
+      "keyFacts": ["HubSpot", "Salesforce", "Zoho CRM", "Pipedrive"]
+    },
+    {
+      "id": "eval-crawl-03",
+      "query": "How does automated lead scoring calculate qualification ratings?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-features-lead-scoring"],
+      "referenceAnswer": "Lead scoring evaluates message intent, company size, budget mentions, and urgency to assign a score from 1 to 100.",
+      "keyFacts": ["evaluates message intent, company size, budget mentions, and urgency", "score from 1 to 100"]
+    },
+    {
+      "id": "eval-crawl-04",
+      "query": "What web browser versions are supported by the live inbox console?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-system-requirements"],
+      "referenceAnswer": "The inbox console supports Chrome 110+, Firefox 115+, Safari 16+, and Edge 110+ on desktop operating systems.",
+      "keyFacts": ["Chrome 110+", "Firefox 115+", "Safari 16+", "Edge 110+"]
+    },
+    {
+      "id": "eval-crawl-05",
+      "query": "What are the supported payment gateways for customer invoice settlement?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-billing-faq"],
+      "referenceAnswer": "Invoices can be settled via Stripe credit cards, ACH bank transfers, PayPal, and Razorpay for Indian Rupees.",
+      "keyFacts": ["Stripe credit cards", "ACH bank transfers", "PayPal", "Razorpay"]
+    },
+    {
+      "id": "eval-crawl-06",
+      "query": "What is the uptime SLA guarantee for the high-availability enterprise tier?",
+      "format": "crawl",
+      "expectedDocumentIds": ["doc-crawl-terms-service"],
+      "referenceAnswer": "The enterprise tier provides a 99.95% monthly uptime SLA with financial credits for downtime violations.",
+      "keyFacts": ["99.95% monthly uptime SLA", "financial credits for downtime violations"]
+    }
+  ]
+}

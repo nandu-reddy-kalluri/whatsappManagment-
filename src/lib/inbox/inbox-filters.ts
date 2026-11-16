@@ -9,9 +9,19 @@ export const INBOX_FILTERS = [
   "open",
   "pending",
   "closed",
+  "resolved",
 ] as const;
 
 export type InboxFilter = (typeof INBOX_FILTERS)[number];
+
+export const CHANNEL_FILTERS = [
+  "all",
+  "whatsapp",
+  "telegram",
+  "baileys",
+] as const;
+
+export type ChannelFilter = (typeof CHANNEL_FILTERS)[number];
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const EXPIRING_WITHIN_MS = 2 * 60 * 60 * 1000;
@@ -20,6 +30,20 @@ export function parseInboxFilter(raw: string | null | undefined): InboxFilter {
   return (INBOX_FILTERS as readonly string[]).includes(raw ?? "")
     ? (raw as InboxFilter)
     : "all";
+}
+
+export function parseChannelFilter(raw: string | null | undefined): ChannelFilter {
+  return (CHANNEL_FILTERS as readonly string[]).includes(raw ?? "")
+    ? (raw as ChannelFilter)
+    : "all";
+}
+
+export function applyChannelFilter(
+  conversations: Conversation[],
+  channel: ChannelFilter,
+): Conversation[] {
+  if (channel === "all") return conversations;
+  return conversations.filter((c) => (c.channel || "whatsapp") === channel);
 }
 
 export function isAwaitingReply(c: Conversation): boolean {

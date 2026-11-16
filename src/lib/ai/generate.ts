@@ -6,9 +6,7 @@ import {
   type GenerateResult,
 } from './types'
 import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults'
-import { generateOpenAi } from './providers/openai'
-import { generateOpenAiCompatible } from './providers/openai-compatible'
-import { generateAnthropic } from './providers/anthropic'
+import { getProviderAdapter } from './providers/service'
 
 export interface GenerateArgs {
   config: AiConfig
@@ -20,7 +18,7 @@ export interface GenerateArgs {
 
 /**
  * Generate the next reply from the account's configured provider.
- * Dispatches to the right adapter, then parses the handoff sentinel out
+ * Dispatches to the unified provider adapter, then parses the handoff sentinel out
  * of the raw text. Throws `AiError` on any provider/network failure.
  */
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
@@ -36,21 +34,16 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
   }
 
   let result: { text: string; usage: AiUsage | null }
-  switch (config.provider) {
-    case 'openai':
-      result = await generateOpenAi(providerArgs)
-      break
-    case 'openai_compatible':
-      result = await generateOpenAiCompatible(providerArgs)
-      break
-    case 'anthropic':
-      result = await generateAnthropic(providerArgs)
-      break
-    default:
-      throw new AiError(`Unsupported AI provider: ${config.provider}`, {
-        code: 'unsupported_provider',
-        status: 400,
-      })
+  try {
+    const adapter = getProviderAdapter(config.provider)
+    result = await adapter.generateChatCompletion(providerArgs)
+  } catch (err) {
+    if (err instanceof AiError) throw err
+    const msg = (err as Error)?.message || String(err)
+    throw new AiError(`Failed to generate reply from ${config.provider}: ${msg}`, {
+      code: 'provider_error',
+      status: 502,
+    })
   }
 
   return parseGeneration(result.text, result.usage)

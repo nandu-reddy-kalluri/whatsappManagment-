@@ -2,25 +2,126 @@ import { NextResponse } from 'next/server'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import {
-  discoverProviderModels,
-  type DiscoveredModelSummary,
-} from '@/lib/ai/models/catalog'
+import { discoverProviderModels } from '@/lib/ai/models/discovery'
+import type { DiscoveredModelSummary } from '@/lib/ai/models/catalog'
 import type { AiProviderKey } from '@/lib/ai/types'
+import { AI_PROVIDER_MODEL_PRESETS } from '@/lib/ai/defaults'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+async function resolveStoredKeyForProvider(
+  supabase: SupabaseClient,
+  accountId: string,
+  providerKey: AiProviderKey,
+): Promise<{ apiKey?: string; baseUrl?: string; connected: boolean }> {
+  if (providerKey === 'ollama') {
+    return { connected: true }
+  }
+
+  // 1. Check ai_providers + ai_provider_credentials
+  const { data: providerRecord } = await supabase
+    .from('ai_providers')
+    .select('id, base_url, is_enabled')
+    .eq('account_id', accountId)
+    .eq('provider_key', providerKey)
+    .maybeSingle()
+
+  if (providerRecord?.id) {
+    const { data: cred } = await supabase
+      .from('ai_provider_credentials')
+      .select('encrypted_api_key, status')
+      .eq('provider_id', providerRecord.id)
+      .eq('account_id', accountId)
+      .eq('status', 'active')
+      .maybeSingle()
+
+    if (cred?.encrypted_api_key) {
+      try {
+        const apiKey = decrypt(cred.encrypted_api_key)
+        return { apiKey, baseUrl: providerRecord.base_url || undefined, connected: true }
+      } catch {
+        // Corrupted ciphertext
+      }
+    }
+  }
+
+  // 2. Check ai_configs
+  const { data: aiConfig } = await supabase
+    .from('ai_configs')
+    .select('api_key, base_url')
+    .eq('account_id', accountId)
+    .eq('provider', providerKey)
+    .maybeSingle()
+
+  if (aiConfig?.api_key) {
+    try {
+      const apiKey = decrypt(aiConfig.api_key)
+      return { apiKey, baseUrl: aiConfig.base_url || undefined, connected: true }
+    } catch {
+      // Corrupted
+    }
+  }
+
+  return { connected: false }
+}
+
+/**
+ * GET /api/ai/models/discover?provider=<key> (admin+)
+ *
+ * Discovers models for a single provider. If credentials exist in the account,
+ * performs live API query. Otherwise returns curated presets.
+ */
+export async function GET(request: Request) {
+  try {
+    const { supabase, accountId, userId } = await requireRole('admin')
+
+    const limit = checkRateLimit(`ai-models-discover:${userId}`, RATE_LIMITS.adminAction)
+    if (!limit.success) return rateLimitResponse(limit)
+
+    const { searchParams } = new URL(request.url)
+    const providerParam = (searchParams.get('provider') || 'openai') as AiProviderKey
+
+    const { apiKey, baseUrl, connected } = await resolveStoredKeyForProvider(
+      supabase,
+      accountId,
+      providerParam,
+    )
+
+    let models: DiscoveredModelSummary[] = []
+    let source: 'live' | 'curated' = 'curated'
+    let error: string | undefined
+
+    try {
+      models = await discoverProviderModels(providerParam, apiKey, baseUrl)
+      source = apiKey || providerParam === 'ollama' ? 'live' : 'curated'
+    } catch (err) {
+      error = (err as Error)?.message || 'Failed to query live provider endpoint'
+      const presets = AI_PROVIDER_MODEL_PRESETS[providerParam] || []
+      models = presets.map((p) => ({
+        id: p.id,
+        name: p.label,
+        providerKey: providerParam,
+      }))
+      source = 'curated'
+    }
+
+    return NextResponse.json({
+      models,
+      discovered: models,
+      count: models.length,
+      source,
+      connected,
+      error,
+    })
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
 
 /**
  * POST /api/ai/models/discover (admin+)
  *
  * Runs an on-demand zero-generation-token discovery sweep against the account's
- * connected AI providers, querying their live model endpoints.
- *
- * Security & Reliability guarantees:
- * 1. Admin+ authorization enforced.
- * 2. Scoped strictly by account_id for multi-tenant isolation.
- * 3. Enforces 4000ms timeout per provider.
- * 4. Blocks SSRF and 3xx redirects.
- * 5. Partial provider failures are reported gracefully without failing the entire response.
- * 6. Decrypted keys are used in-memory and never exposed in the response.
+ * connected AI providers, or against a specified single provider.
  */
 export async function POST(request: Request) {
   try {
@@ -31,9 +132,54 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => ({}))) as {
       provider_id?: string
+      provider?: string
+      api_key?: string
+      base_url?: string
     }
 
-    // Query active providers for this account
+    // Single-provider discovery request
+    if (body?.provider) {
+      const providerKey = body.provider as AiProviderKey
+      let apiKey = body.api_key?.trim()
+      let baseUrl = body.base_url?.trim()
+      let connected = Boolean(apiKey)
+
+      if (!apiKey) {
+        const stored = await resolveStoredKeyForProvider(supabase, accountId, providerKey)
+        apiKey = stored.apiKey
+        if (!baseUrl) baseUrl = stored.baseUrl
+        connected = stored.connected
+      }
+
+      let models: DiscoveredModelSummary[] = []
+      let source: 'live' | 'curated' = 'curated'
+      let error: string | undefined
+
+      try {
+        models = await discoverProviderModels(providerKey, apiKey, baseUrl)
+        source = apiKey || providerKey === 'ollama' ? 'live' : 'curated'
+      } catch (err) {
+        error = (err as Error)?.message || 'Failed to query live provider endpoint'
+        const presets = AI_PROVIDER_MODEL_PRESETS[providerKey] || []
+        models = presets.map((p) => ({
+          id: p.id,
+          name: p.label,
+          providerKey,
+        }))
+        source = 'curated'
+      }
+
+      return NextResponse.json({
+        models,
+        discovered: models,
+        count: models.length,
+        source,
+        connected,
+        error,
+      })
+    }
+
+    // Provider sweep across active registered providers
     let query = supabase
       .from('ai_providers')
       .select('id, provider_key, base_url, is_enabled')
@@ -110,4 +256,3 @@ export async function POST(request: Request) {
     return toErrorResponse(err)
   }
 }
-

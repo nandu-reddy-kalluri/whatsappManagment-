@@ -62,7 +62,89 @@ export async function POST(request: Request) {
       template_message_params,
       interactive_payload,
       reply_to_message_id,
+      is_internal,
     } = body
+
+    // INBX-02 & CRM-01: Handle private team notes directly without touching Meta or external gateways
+    if (is_internal) {
+      if (!conversationIdInput) {
+        return NextResponse.json(
+          { error: 'conversation_id is required for internal notes' },
+          { status: 400 }
+        )
+      }
+      if (!content_text || !content_text.trim()) {
+        return NextResponse.json(
+          { error: 'content_text is required for internal notes' },
+          { status: 400 }
+        )
+      }
+
+      const { data: conv, error: convError } = await supabase
+        .from('conversations')
+        .select('id, contact_id')
+        .eq('id', conversationIdInput)
+        .eq('account_id', accountId)
+        .single()
+
+      if (convError || !conv) {
+        return NextResponse.json(
+          { error: t('common.conversationNotFound') },
+          { status: 404 }
+        )
+      }
+
+      const { data: noteMsg, error: insertError } = await supabase
+        .from('messages')
+        .insert({
+          conversation_id: conv.id,
+          sender_type: 'agent',
+          sender_id: userId,
+          content_type: 'text',
+          content_text: content_text.trim(),
+          is_internal: true,
+          status: 'sent',
+          reply_to_message_id: reply_to_message_id || null,
+        })
+        .select('id')
+        .single()
+
+      if (insertError || !noteMsg) {
+        return NextResponse.json(
+          { error: insertError?.message || 'Failed to save internal note' },
+          { status: 500 }
+        )
+      }
+
+      if (conv.contact_id) {
+        await supabase.from('contact_timeline_events').insert({
+          account_id: accountId,
+          contact_id: conv.contact_id,
+          event_type: 'note_added',
+          actor_type: 'agent',
+          actor_id: userId,
+          metadata: {
+            conversation_id: conv.id,
+            message_id: noteMsg.id,
+            preview: content_text.trim().slice(0, 100),
+          },
+        })
+      }
+
+      await supabase
+        .from('conversations')
+        .update({
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', conv.id)
+        .eq('account_id', accountId)
+
+      return NextResponse.json({
+        success: true,
+        message_id: noteMsg.id,
+        is_internal: true,
+      })
+    }
 
     if ((!conversationIdInput && !contact_id) || !message_type) {
       return NextResponse.json(

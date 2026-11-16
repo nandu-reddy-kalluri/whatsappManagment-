@@ -13,6 +13,8 @@ import {
   Zap,
   AlertTriangle,
   RotateCcw,
+  QrCode,
+  ArrowRight,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
@@ -241,7 +243,7 @@ export function WhatsAppConfig() {
     if (loadedAccountIdRef.current === accountId) return;
     loadedAccountIdRef.current = accountId;
     fetchConfig(accountId);
-  }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
+  }, [authLoading, profileLoading, user, accountId, fetchConfig]);
 
   async function handleToggleMirrorMedia(next: boolean) {
     if (!config || !accountId || savingMirror) return;
@@ -545,6 +547,29 @@ export function WhatsAppConfig() {
         title={t("title")}
         description={t("description")}
       />
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary-soft/10 p-3 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <QrCode className="h-4 w-4 text-primary shrink-0" />
+          <span>
+            Looking for <strong className="text-foreground">WhatsApp Web (Baileys)</strong> to link a phone without Meta Cloud API setup?
+          </span>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const params = new URLSearchParams(window.location.search);
+            params.set('tab', 'baileys');
+            window.location.search = params.toString();
+          }}
+          className="h-7 text-xs gap-1 text-primary border-primary/30 hover:bg-primary-soft"
+        >
+          Open WhatsApp Web <ArrowRight className="h-3 w-3" />
+        </Button>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">

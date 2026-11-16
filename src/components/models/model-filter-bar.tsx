@@ -62,6 +62,7 @@ const PROVIDERS: { key: AiProviderKey | 'all'; label: string }[] = [
   { key: 'openai', label: 'OpenAI' },
   { key: 'anthropic', label: 'Anthropic' },
   { key: 'google_gemini', label: 'Google Gemini' },
+  { key: 'xai', label: 'xAI (Grok)' },
   { key: 'deepseek', label: 'DeepSeek' },
   { key: 'mistral', label: 'Mistral AI' },
   { key: 'groq', label: 'Groq' },

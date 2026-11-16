@@ -23,6 +23,7 @@
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
+    "bookings": "Agendamentos e Calendário",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
@@ -60,9 +61,16 @@
     "inbox": "Caixa de entrada",
     "notifications": "Notificações",
     "contacts": "Contatos",
+    "bookings": "Agendamentos e Calendário",
     "pipelines": "Pipelines",
     "broadcasts": "Disparos",
     "automations": "Automações",
+    "flows": "Fluxos",
+    "models": "Central de Modelos",
+    "aiAgents": "Agentes de IA",
+    "knowledge": "Base de Conhecimento",
+    "analytics": "Análise",
+    "system": "Saúde do Sistema",
     "settings": "Configurações",
     "openMenu": "Abrir menu",
     "openAccountMenu": "Abrir menu da conta",
@@ -765,6 +773,8 @@
   },
   "Pipelines": {
     "page": {
+      "title": "Pipelines de Vendas",
+      "subtitle": "Acompanhe oportunidades de clientes e gerencie etapas de negócios da qualificação ao fechamento",
       "selectPipeline": "Selecionar pipeline",
       "noPipelinesYet": "Nenhum pipeline ainda",
       "managePipelines": "Gerenciar pipelines",
@@ -1363,7 +1373,7 @@
     "list": {
       "title": "Fluxos",
       "beta": "Beta",
-      "description": "Crie conversas de WhatsApp com ramificações e botões. Útil para menus, FAQs e triagem antes de um humano entrar.",
+      "description": "Crie conversas interativas guiadas por botões para WhatsApp e Telegram. Útil para menus, captura de leads, FAQs e triagem antes do atendimento humano.",
       "newFlow": "Novo fluxo",
       "statusDraft": "Rascunho",
       "statusActive": "Ativo",
@@ -1514,7 +1524,8 @@
       "categories": {
         "messaging": "Mensagens",
         "logic": "Lógica e dados",
-        "flow": "Controle de fluxo"
+        "flow": "Controle de fluxo",
+        "integration": "Integrações e IA"
       },
       "nodes": {
         "start": {
@@ -1556,6 +1567,22 @@
         "end": {
           "label": "Fim",
           "blurb": "Encerra o fluxo"
+        },
+        "group": {
+          "label": "Grupo",
+          "blurb": "Agrupa etapas em um bloco de contêiner executável"
+        },
+        "ai_agent": {
+          "label": "Agente IA",
+          "blurb": "Invoca o Central Agent Runtime com ferramentas ReAct e RAG"
+        },
+        "http_fetch": {
+          "label": "Requisição HTTP",
+          "blurb": "Faz requisição HTTP de saída protegida contra SSRF"
+        },
+        "wait": {
+          "label": "Aguardar / Atraso",
+          "blurb": "Atrasa a execução do fluxo por uma duração especificada"
         }
       }
     },
@@ -1975,6 +2002,8 @@
       "security": "Login e segurança",
       "appearance": "Aparência",
       "whatsapp": "WhatsApp",
+      "baileys": "WhatsApp Web",
+      "telegram": "Telegram",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
       "fields": "Campos e tags",
@@ -2652,6 +2681,22 @@
       "setTagNeedsTag": "O nó Marcar contato precisa de uma tag para aplicar.",
       "setTagNeedsNext": "O nó Marcar contato precisa apontar para um próximo nó.",
       "setTagMissingNext": "O nó Marcar contato aponta para um nó inexistente: \"{key}\".",
+      "groupNeedsTitle": "O nó Grupo precisa de um título.",
+      "groupNeedsBlocks": "O nó Grupo deve conter pelo menos um bloco.",
+      "blockNeedsId": "O bloco {n} do grupo deve ter um ID exclusivo.",
+      "duplicateBlockId": "ID de bloco duplicado \"{id}\" no grupo.",
+      "groupMissingNext": "O nó Grupo aponta para um nó inexistente: \"{key}\".",
+      "aiAgentNeedsOutputVar": "O nó Agente IA deve especificar uma variável de saída.",
+      "invalidOutputVar": "A variável de saída \"{key}\" só pode conter letras, números e sublinhado.",
+      "aiAgentNeedsNext": "O nó Agente IA precisa apontar para um próximo nó.",
+      "aiAgentMissingNext": "O nó Agente IA aponta para um nó inexistente: \"{key}\".",
+      "httpFetchNeedsUrl": "O nó Requisição HTTP precisa de um URL válido.",
+      "httpFetchNeedsMethod": "O método de Requisição HTTP deve ser GET, POST, PUT, PATCH ou DELETE.",
+      "httpFetchNeedsNext": "O nó Requisição HTTP precisa apontar para um próximo nó.",
+      "httpFetchMissingNext": "O nó Requisição HTTP aponta para um nó inexistente: \"{key}\".",
+      "waitNeedsValidDelay": "O atraso do nó Aguardar deve estar entre 1 e 604800 segundos (7 dias).",
+      "waitNeedsNext": "O nó Aguardar precisa apontar para um próximo nó.",
+      "waitMissingNext": "O nó Aguardar aponta para um nó inexistente: \"{key}\".",
       "unknownNodeType": "Tipo de nó desconhecido: \"{type}\"."
     },
     "automations": {

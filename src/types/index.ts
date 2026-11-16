@@ -166,13 +166,15 @@ export interface ContactNote {
   created_at: string;
 }
 
-export type ConversationStatus = 'open' | 'pending' | 'closed';
+export type ConversationStatus = 'open' | 'pending' | 'closed' | 'resolved';
 
 export interface Conversation {
   id: string;
   user_id: string;
+  account_id?: string;
   contact_id: string;
   status: ConversationStatus;
+  channel?: 'whatsapp' | 'telegram' | 'baileys';
   assigned_agent_id?: string;
   last_message_text?: string;
   last_message_at?: string;
@@ -280,6 +282,37 @@ export interface Message {
   error_code?: number | null;
   error_title?: string | null;
   error_details?: string | null;
+  /** Internal team note strictly excluded from external customer dispatch (Migration 067). */
+  is_internal?: boolean;
+}
+
+// ============================================================
+// Customer Timeline Events (Migration 067)
+// ============================================================
+
+export type TimelineEventType =
+  | 'conversation_created'
+  | 'message_sent'
+  | 'message_received'
+  | 'handoff_requested'
+  | 'agent_assigned'
+  | 'ai_resumed'
+  | 'status_changed'
+  | 'note_added'
+  | 'deal_updated';
+
+export interface TimelineEvent {
+  id: string;
+  account_id: string;
+  contact_id: string;
+  conversation_id?: string | null;
+  event_type: TimelineEventType;
+  channel?: 'whatsapp' | 'telegram' | 'baileys' | 'inbox' | 'system' | null;
+  actor_type: 'customer' | 'agent' | 'bot' | 'system';
+  actor_id?: string | null;
+  actor_name?: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
 }
 
 export type ReactionActor = 'customer' | 'agent';

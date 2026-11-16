@@ -56,6 +56,18 @@ export const PROVIDER_REGISTRY: Record<AiProviderKey, ProviderConfigDefinition> 
       'x-goog-api-key': apiKey,
     }),
   },
+  xai: {
+    key: 'xai',
+    displayName: 'xAI (Grok)',
+    defaultBaseUrl: 'https://api.x.ai/v1',
+    requiresKey: true,
+    supportsCustomBaseUrl: false,
+    description: 'Grok 2, Grok 2 Vision, Grok Beta models via xAI official API',
+    getValidationUrl: (baseUrl) => `${baseUrl.replace(/\/+$/, '')}/models`,
+    getHeaders: (apiKey) => ({
+      Authorization: `Bearer ${apiKey}`,
+    }),
+  },
   deepseek: {
     key: 'deepseek',
     displayName: 'DeepSeek',

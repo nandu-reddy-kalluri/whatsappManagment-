@@ -35,6 +35,7 @@ export async function GET(request: Request) {
     const streamingParam = url.searchParams.get('streaming')
     const structuredParam = url.searchParams.get('structured')
     const onlyConnectedParam = url.searchParams.get('onlyConnected')
+    const allMarketModelsParam = url.searchParams.get('allMarketModels')
 
     const filterOptions: ModelFilterOptions = {
       search,
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
       supportsStreaming: streamingParam === 'true' ? true : undefined,
       supportsStructuredOutput: structuredParam === 'true' ? true : undefined,
       onlyConnected: onlyConnectedParam === 'true',
+      mergeMarketDefaults: allMarketModelsParam === 'true',
     }
 
     // Retrieve active enabled provider keys for caller's account

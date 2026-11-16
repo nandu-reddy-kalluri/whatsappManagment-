@@ -14,12 +14,79 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   openai: 'gpt-4o',
   anthropic: 'claude-3-5-sonnet',
   google_gemini: 'gemini-2.0-flash',
+  xai: 'grok-2-latest',
   deepseek: 'deepseek-chat',
   mistral: 'mistral-large-latest',
-  groq: 'llama-3.3-70b-versatile',
+  groq: 'openai/gpt-oss-120b',
   together: 'meta-llama/Llama-3.3-70B-Instruct-Turbo',
   ollama: 'llama3.2',
   openai_compatible: 'model-id',
+}
+
+export interface ModelPresetItem {
+  id: string
+  label: string
+  category?: 'fast' | 'reasoning' | 'flagship' | 'coding'
+}
+
+/**
+ * Curated preset models across top market providers.
+ * Users can pick from these presets instantly or specify any custom model string.
+ */
+export const AI_PROVIDER_MODEL_PRESETS: Record<AiProvider, ModelPresetItem[]> = {
+  openai: [
+    { id: 'gpt-4o', label: 'GPT-4o (Flagship Omni)', category: 'flagship' },
+    { id: 'gpt-4o-mini', label: 'GPT-4o Mini (Ultra-fast & economical)', category: 'fast' },
+    { id: 'o1', label: 'o1 (Deep reasoning & problem solving)', category: 'reasoning' },
+    { id: 'o3-mini', label: 'o3-mini (High-speed reasoning)', category: 'reasoning' },
+    { id: 'gpt-4-turbo', label: 'GPT-4 Turbo (128k context)', category: 'flagship' },
+  ],
+  anthropic: [
+    { id: 'claude-3-5-sonnet-latest', label: 'Claude 3.5 Sonnet (State-of-the-art)', category: 'flagship' },
+    { id: 'claude-3-5-haiku-latest', label: 'Claude 3.5 Haiku (Lightning fast)', category: 'fast' },
+    { id: 'claude-3-opus-latest', label: 'Claude 3 Opus (Complex reasoning)', category: 'reasoning' },
+  ],
+  google_gemini: [
+    { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash (Next-gen fast multimodal)', category: 'fast' },
+    { id: 'gemini-1.5-pro', label: 'Gemini 1.5 Pro (2M token context window)', category: 'flagship' },
+    { id: 'gemini-1.5-flash', label: 'Gemini 1.5 Flash (Lightweight & versatile)', category: 'fast' },
+  ],
+  xai: [
+    { id: 'grok-2-latest', label: 'Grok 2 (xAI Flagship intelligence)', category: 'flagship' },
+    { id: 'grok-2-vision-latest', label: 'Grok 2 Vision (Multimodal vision reasoning)', category: 'flagship' },
+    { id: 'grok-beta', label: 'Grok Beta (High performance chat)', category: 'fast' },
+  ],
+  deepseek: [
+    { id: 'deepseek-chat', label: 'DeepSeek V3 (deepseek-chat - General intelligence)', category: 'flagship' },
+    { id: 'deepseek-reasoner', label: 'DeepSeek R1 (deepseek-reasoner - Deep reasoning & CoT)', category: 'reasoning' },
+  ],
+  mistral: [
+    { id: 'mistral-large-latest', label: 'Mistral Large 2 (Top-tier reasoning)', category: 'flagship' },
+    { id: 'mistral-small-latest', label: 'Mistral Small (Fast enterprise tasks)', category: 'fast' },
+    { id: 'codestral-latest', label: 'Codestral (Specialized for code & SQL)', category: 'coding' },
+  ],
+  groq: [
+    { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Groq LPU flagship - Recommended)', category: 'flagship' },
+    { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (Groq LPU ultra-fast)', category: 'fast' },
+    { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B (Groq LPU fast)', category: 'fast' },
+    { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B (Requires Meta Llama license on Groq)', category: 'flagship' },
+    { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B (Requires Meta Llama license on Groq)', category: 'fast' },
+    { id: 'mixtral-8x7b-32768', label: 'Mixtral 8x7B (MoE 32k context)', category: 'fast' },
+  ],
+  together: [
+    { id: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', label: 'Llama 3.3 70B Turbo', category: 'flagship' },
+    { id: 'meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo', label: 'Llama 3.1 8B Turbo', category: 'fast' },
+    { id: 'mistralai/Mixtral-8x7B-Instruct-v0.1', label: 'Mixtral 8x7B Instruct', category: 'fast' },
+  ],
+  ollama: [
+    { id: 'llama3.2', label: 'Llama 3.2 (Local Ollama default)', category: 'fast' },
+    { id: 'qwen2.5-coder', label: 'Qwen 2.5 Coder (Local code specialist)', category: 'coding' },
+    { id: 'deepseek-r1', label: 'DeepSeek R1 (Local reasoning)', category: 'reasoning' },
+    { id: 'mistral', label: 'Mistral 7B (Local general chat)', category: 'fast' },
+  ],
+  openai_compatible: [
+    { id: 'custom', label: 'Custom Model ID (Specified below)' },
+  ],
 }
 
 /**

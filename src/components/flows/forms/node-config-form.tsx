@@ -212,6 +212,46 @@ export function NodeConfigForm({
           {t("endNodeHelp")}
         </p>
       );
+
+    case "group":
+      return (
+        <GroupForm
+          cfg={cfg as GroupCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+        />
+      );
+
+    case "ai_agent":
+      return (
+        <AiAgentForm
+          cfg={cfg as AiAgentCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+        />
+      );
+
+    case "http_fetch":
+      return (
+        <HttpFetchForm
+          cfg={cfg as HttpFetchCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+        />
+      );
+
+    case "wait":
+      return (
+        <WaitForm
+          cfg={cfg as WaitCfg}
+          allNodes={allNodes}
+          currentKey={node.node_key}
+          onUpdateConfig={onUpdateConfig}
+        />
+      );
   }
 }
 
@@ -1059,6 +1099,300 @@ function SendMediaForm({
         currentKey={currentKey}
         onChange={(v) => onUpdateConfig({ next_node_key: v })}
         label={t("advanceAfterSending")}
+      />
+    </>
+  );
+}
+
+// ============================================================
+// Phase 10 Visual Workflow Node Forms: group, ai_agent, http_fetch, wait
+// ============================================================
+
+interface GroupCfg {
+  title?: string;
+  blocks?: Array<{ id: string; block_type: string; text?: string }>;
+  next_node_key?: string;
+}
+
+function GroupForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+}: {
+  cfg: GroupCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const blocks = Array.isArray(cfg.blocks) ? cfg.blocks : [];
+
+  return (
+    <>
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Group Title
+        </label>
+        <Input
+          value={cfg.title ?? ""}
+          onChange={(e) => onUpdateConfig({ title: e.target.value })}
+          placeholder="e.g. Welcome & Collect Info"
+          className="bg-muted text-xs"
+        />
+      </div>
+
+      <div className="rounded-md border border-border bg-muted/40 p-3">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span className="font-medium">Group Blocks ({blocks.length})</span>
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+            Container
+          </span>
+        </div>
+        {blocks.length === 0 ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            No blocks inside this group yet. Blocks execute in sequence before advancing.
+          </p>
+        ) : (
+          <div className="mt-2 space-y-1.5">
+            {blocks.map((block, idx) => (
+              <div
+                key={block.id || idx}
+                className="flex items-center justify-between rounded border border-border/60 bg-card px-2.5 py-1.5 text-xs"
+              >
+                <span className="font-mono text-[11px] text-foreground">
+                  {idx + 1}. {block.block_type}
+                </span>
+                <span className="text-[10px] text-muted-foreground">
+                  {block.id}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label="Advance after group completes"
+      />
+    </>
+  );
+}
+
+interface AiAgentCfg {
+  agent_id?: string;
+  system_prompt_override?: string;
+  output_var?: string;
+  next_node_key?: string;
+}
+
+function AiAgentForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+}: {
+  cfg: AiAgentCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  return (
+    <>
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Output Variable (Stores AI reply in vars)
+        </label>
+        <Input
+          value={cfg.output_var ?? ""}
+          onChange={(e) =>
+            onUpdateConfig({
+              output_var: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
+            })
+          }
+          placeholder="e.g. ai_recommendation"
+          className="bg-muted font-mono text-xs"
+        />
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          Downstream nodes can reference this via{" "}
+          <code className="rounded bg-muted px-1">
+            {"{{vars."}
+            {cfg.output_var || "output"}
+            {"}}"}
+          </code>
+          .
+        </p>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Agent ID (Optional override)
+        </label>
+        <Input
+          value={cfg.agent_id ?? ""}
+          onChange={(e) => onUpdateConfig({ agent_id: e.target.value })}
+          placeholder="Default Central Agent Runtime"
+          className="bg-muted font-mono text-xs"
+        />
+      </div>
+
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label="Advance after AI response"
+      />
+    </>
+  );
+}
+
+interface HttpFetchCfg {
+  url?: string;
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  headers?: Record<string, string>;
+  body?: string;
+  output_var?: string;
+  next_node_key?: string;
+}
+
+function HttpFetchForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+}: {
+  cfg: HttpFetchCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const method = cfg.method ?? "GET";
+
+  return (
+    <>
+      <div className="grid grid-cols-4 gap-2">
+        <div className="col-span-1">
+          <label className="mb-1 block text-xs text-muted-foreground">Method</label>
+          <Select
+            value={method}
+            onValueChange={(v) =>
+              onUpdateConfig({ method: v as HttpFetchCfg["method"] })
+            }
+          >
+            <SelectTrigger className="bg-muted text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="GET">GET</SelectItem>
+              <SelectItem value="POST">POST</SelectItem>
+              <SelectItem value="PUT">PUT</SelectItem>
+              <SelectItem value="PATCH">PATCH</SelectItem>
+              <SelectItem value="DELETE">DELETE</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="col-span-3">
+          <label className="mb-1 block text-xs text-muted-foreground">Endpoint URL</label>
+          <Input
+            value={cfg.url ?? ""}
+            onChange={(e) => onUpdateConfig({ url: e.target.value })}
+            placeholder="https://api.example.com/data"
+            className="bg-muted font-mono text-xs"
+          />
+        </div>
+      </div>
+
+      {method !== "GET" && (
+        <TextRow
+          label="Request Body (JSON, supports {{vars.foo}})"
+          value={cfg.body ?? ""}
+          onChange={(v) => onUpdateConfig({ body: v })}
+          rows={3}
+        />
+      )}
+
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Store Response In (Optional var key)
+        </label>
+        <Input
+          value={cfg.output_var ?? ""}
+          onChange={(e) =>
+            onUpdateConfig({
+              output_var: e.target.value.replace(/[^a-zA-Z0-9_]/g, ""),
+            })
+          }
+          placeholder="e.g. api_result"
+          className="bg-muted font-mono text-xs"
+        />
+      </div>
+
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label="Advance after HTTP request"
+      />
+    </>
+  );
+}
+
+interface WaitCfg {
+  delay_seconds?: number;
+  next_node_key?: string;
+}
+
+function WaitForm({
+  cfg,
+  allNodes,
+  currentKey,
+  onUpdateConfig,
+}: {
+  cfg: WaitCfg;
+  allNodes: BuilderNode[];
+  currentKey: string;
+  onUpdateConfig: (patch: Record<string, unknown>) => void;
+}) {
+  const delay = typeof cfg.delay_seconds === "number" ? cfg.delay_seconds : 60;
+
+  return (
+    <>
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Delay Duration (seconds)
+        </label>
+        <Input
+          type="number"
+          min={1}
+          max={604800}
+          value={delay}
+          onChange={(e) =>
+            onUpdateConfig({ delay_seconds: Math.max(1, parseInt(e.target.value, 10) || 1) })
+          }
+          className="bg-muted text-xs"
+        />
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          {delay >= 86400
+            ? `${(delay / 86400).toFixed(1)} days`
+            : delay >= 3600
+              ? `${(delay / 3600).toFixed(1)} hours`
+              : delay >= 60
+                ? `${(delay / 60).toFixed(1)} minutes`
+                : `${delay} seconds`}
+        </p>
+      </div>
+
+      <NextNodeRow
+        value={cfg.next_node_key ?? ""}
+        allNodes={allNodes}
+        currentKey={currentKey}
+        onChange={(v) => onUpdateConfig({ next_node_key: v })}
+        label="Advance after delay"
       />
     </>
   );

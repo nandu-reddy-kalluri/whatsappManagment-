@@ -1173,3 +1173,120 @@ describe('inbound webhook: first_inbound_message fires once', () => {
     expect(h.state.firstInboundClaims).toBe(0)
   })
 })
+
+describe('inbound webhook: turn routing pipeline & ingress context contracts', () => {
+  it('routes to flow when flow engine consumed the message', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: true,
+      hasInteractiveReply: false,
+      hasInboundText: true,
+      hasHumanAssignee: false,
+      aiAutoreplyDisabled: false,
+      isCentralRuntimeActive: true,
+    })
+
+    expect(outcome.routedTo).toBe('flow')
+    expect(outcome.reason).toContain('Turn consumed by active flow')
+  })
+
+  it('suppresses AI turns when human agent is assigned to thread', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: false,
+      hasInteractiveReply: false,
+      hasInboundText: true,
+      hasHumanAssignee: true,
+      aiAutoreplyDisabled: false,
+      isCentralRuntimeActive: true,
+    })
+
+    expect(outcome.routedTo).toBe('suppressed')
+    expect(outcome.reason).toContain('Human agent assigned')
+  })
+
+  it('suppresses AI turns when conversation has ai_autoreply_disabled', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: false,
+      hasInteractiveReply: false,
+      hasInboundText: true,
+      hasHumanAssignee: false,
+      aiAutoreplyDisabled: true,
+      isCentralRuntimeActive: true,
+    })
+
+    expect(outcome.routedTo).toBe('suppressed')
+    expect(outcome.reason).toContain('AI auto-reply disabled')
+  })
+
+  it('routes interactive replies to automations when unconsumed by flows', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: false,
+      hasInteractiveReply: true,
+      hasInboundText: false,
+      hasHumanAssignee: false,
+      aiAutoreplyDisabled: false,
+      isCentralRuntimeActive: true,
+    })
+
+    expect(outcome.routedTo).toBe('automation')
+    expect(outcome.reason).toContain('dispatched to automation triggers')
+  })
+
+  it('routes text turns to central_runtime when enabled', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: false,
+      hasInteractiveReply: false,
+      hasInboundText: true,
+      hasHumanAssignee: false,
+      aiAutoreplyDisabled: false,
+      isCentralRuntimeActive: true,
+    })
+
+    expect(outcome.routedTo).toBe('central_runtime')
+    expect(outcome.reason).toContain('Central Agent Runtime')
+  })
+
+  it('routes text turns to legacy_autoreply when central runtime is inactive', async () => {
+    const { determineTurnRoutingTarget } = await import('./route')
+    const outcome = determineTurnRoutingTarget({
+      contentConsumed: false,
+      hasInteractiveReply: false,
+      hasInboundText: true,
+      hasHumanAssignee: false,
+      aiAutoreplyDisabled: false,
+      isCentralRuntimeActive: false,
+    })
+
+    expect(outcome.routedTo).toBe('legacy_autoreply')
+    expect(outcome.reason).toContain('legacy AI auto-reply')
+  })
+
+  it('synthesizes WebhookIngressContext preserving compound tenant keys', async () => {
+    const { buildWebhookIngressContext } = await import('./route')
+    const ctx = buildWebhookIngressContext({
+      accountId: 'acc-tenant-99',
+      conversationId: 'conv-88',
+      contactId: 'contact-77',
+      configOwnerUserId: 'admin-11',
+      rawBody: '{"test":true}',
+      signatureHeader: 'sha256=1234abcd',
+      wamid: 'wamid.HBgLMTEyMjMz',
+      messageText: 'Hello support',
+      phoneNumberId: 'phone-01',
+    })
+
+    expect(ctx.accountId).toBe('acc-tenant-99')
+    expect(ctx.conversationId).toBe('conv-88')
+    expect(ctx.contactId).toBe('contact-77')
+    expect(ctx.configOwnerUserId).toBe('admin-11')
+    expect(ctx.wamid).toBe('wamid.HBgLMTEyMjMz')
+    expect(ctx.rawBody).toBe('{"test":true}')
+    expect(ctx.signatureHeader).toBe('sha256=1234abcd')
+    expect(ctx.timestamp).toBeGreaterThan(0)
+  })
+})
+

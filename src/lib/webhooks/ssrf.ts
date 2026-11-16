@@ -223,7 +223,12 @@ export async function isDeliverableUrl(
 ): Promise<boolean> {
   let host: string;
   try {
-    host = new URL(rawUrl).hostname.replace(/^\[|\]$/g, '');
+    const parsed = new URL(rawUrl);
+    // Outbound requests must strictly use HTTP or HTTPS
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    host = parsed.hostname.replace(/^\[|\]$/g, '');
   } catch {
     return false;
   }

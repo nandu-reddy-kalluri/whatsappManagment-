@@ -10,17 +10,19 @@ import {
   Mail,
   Copy,
   Check,
-  User,
   Tag as TagIcon,
   DollarSign,
   StickyNote,
   Plus,
+  History,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { useTranslations } from "next-intl";
 import { contactHandle } from "@/lib/whatsapp/wa-identity";
+import { CustomerTimeline } from "./customer-timeline";
 
 interface ContactSidebarProps {
   contact: Contact | null;
@@ -31,6 +33,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const tThread = useTranslations("Inbox.messageThread");
 
   const { accountId } = useAuth();
+  const [activeTab, setActiveTab] = useState<"details" | "timeline">("details");
   const [copied, setCopied] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [notes, setNotes] = useState<ContactNote[]>([]);
@@ -136,20 +139,54 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
   return (
     <div className="flex h-full w-70 flex-col border-l border-border bg-card">
+      {/* Top Tab Bar: Details vs Timeline */}
+      <div className="flex border-b border-border bg-muted/40 p-1">
+        <button
+          onClick={() => setActiveTab("details")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors",
+            activeTab === "details"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <Info className="h-3.5 w-3.5" />
+          <span>Details</span>
+        </button>
+        <button
+          onClick={() => setActiveTab("timeline")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors",
+            activeTab === "timeline"
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <History className="h-3.5 w-3.5" />
+          <span>Timeline</span>
+        </button>
+      </div>
+
       <ScrollArea className="flex-1">
-        <div className="p-4">
-          {/* Contact Info */}
-          <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-lg font-semibold text-foreground">
-              {contact.avatar_url ? (
-                <img
-                  src={contact.avatar_url}
-                  alt={displayName}
-                  className="h-16 w-16 rounded-full object-cover"
-                />
-              ) : (
-                initials
-              )}
+        {activeTab === "timeline" ? (
+          <div className="p-3">
+            <CustomerTimeline contactId={contact.id} />
+          </div>
+        ) : (
+          <div className="p-4">
+            {/* Contact Info */}
+            <div className="flex flex-col items-center text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted text-lg font-semibold text-foreground">
+                {contact.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={contact.avatar_url}
+                    alt={displayName}
+                    className="h-16 w-16 rounded-full object-cover"
+                  />
+                ) : (
+                  initials
+                )}
             </div>
             <h3 className="mt-3 text-sm font-semibold text-foreground">
               {displayName}
@@ -303,6 +340,7 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
             </div>
           </div>
         </div>
+        )}
       </ScrollArea>
     </div>
   );

@@ -120,9 +120,14 @@ export function validateSendMessageParams(params: {
   mediaUrl?: string | null;
   templateName?: string | null;
   interactivePayload?: InteractiveMessagePayload | null;
+  isInternal?: boolean;
 }): void {
-  const { messageType, contentText, mediaUrl, templateName, interactivePayload } =
+  const { messageType, contentText, mediaUrl, templateName, interactivePayload, isInternal } =
     params;
+
+  if (isInternal) {
+    throw new SendMessageError('bad_request', 'Internal notes cannot be dispatched externally', 400);
+  }
 
   if (!messageType) {
     throw new SendMessageError('bad_request', 'message_type is required', 400);

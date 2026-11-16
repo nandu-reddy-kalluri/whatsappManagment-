@@ -108,6 +108,16 @@ const SUPPORTED_PROVIDERS: {
     supportsCustomBaseUrl: false,
   },
   {
+    key: 'xai',
+    name: 'xAI (Grok)',
+    description: 'Grok 2, Grok 2 Vision, Grok Beta models via xAI official API',
+    badge: 'Grok',
+    placeholder: 'xai-...',
+    requiresKey: true,
+    supportsCustomBaseUrl: false,
+    defaultBaseUrl: 'https://api.x.ai/v1',
+  },
+  {
     key: 'deepseek',
     name: 'DeepSeek',
     description: 'DeepSeek V3, DeepSeek R1 models',

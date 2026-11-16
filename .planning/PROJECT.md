@@ -27,22 +27,22 @@ Build once, configure properly, manage centrally, and extend continuously: execu
 - ✓ Visual drag-and-drop workflow canvas using @xyflow/react with backend engine — existing
 - ✓ 158 passing Vitest unit and integration tests — existing
 
-### Active
+### Completed Milestone (v1.0)
 
-- [ ] **Phase 0: Repository Audit and Architecture** — Detailed module audit, architectural blocker resolution, provider abstraction selection, and milestone roadmap approval.
-- [ ] **Phase 1: Platform Foundation** — Unified navigation, shared UI layout, settings foundation, system health check, error handling, and structured logging.
-- [ ] **Phase 2: Provider Management and Model Hub** — Multi-provider BYOK (OpenAI, Anthropic, Gemini, Groq, Ollama, DeepSeek), credential encryption, model catalog, pricing, and side-by-side comparison playground.
-- [ ] **Phase 3: Agent Builder** — Multi-agent CRUD, prompt editor, model assignment, tool permissions, memory settings, multilingual configurations (EN/TE/HI), and agent playground.
-- [ ] **Phase 4: Central Agent Runtime** — Shared execution engine, agent/version resolution, conversation state, model routing, tool execution pipeline, prompt injection defense, and usage tracing.
-- [ ] **Phase 5: Knowledge and RAG** — Multi-format document parsing (PDF, DOCX, CSV, TXT, MD), collections, hybrid vector retrieval, source attribution, and evaluation dataset.
-- [ ] **Phase 6: Official WhatsApp Integration** — WhatsApp Cloud API adapter to Central Runtime, 24-hour service window enforcement, template fallback, voice note transcription pipeline, and human handoff.
-- [ ] **Phase 7: Telegram Integration** — Telegram Bot API adapter to Central Runtime, webhook configuration, media handling, and agent assignment.
-- [ ] **Phase 8: Baileys Experimental Integration** — Isolated long-lived worker, QR pairing, session persistence, reconnection lifecycle, and risk disclosure feature flag.
-- [ ] **Phase 9: Unified Inbox and CRM Enhancements** — Multi-channel inbox (WhatsApp + Telegram), customer profile cards, handoff status management, and operator notes.
-- [ ] **Phase 10: Workflow Builder** — React Flow visual builder extension with AI Agent nodes, conditional branching, persistent run states, and delayed job execution.
-- [ ] **Phase 11: Smart Model Routing and Advanced AI** — Dynamic routing policies (lowest cost, fastest latency, quality preference, capability match, fallback) and routing analytics.
-- [ ] **Phase 12: Analytics and Monitoring** — Granular token and cost accounting per model/agent/channel, operational execution tracing, and budget alert thresholds.
-- [ ] **Phase 13: Final Product Hardening** — End-to-end security audit, performance stress testing, regression validation, disaster recovery, and production readiness documentation.
+- [x] **Phase 0: Repository Audit and Architecture** — Detailed module audit, architectural blocker resolution, provider abstraction selection, and milestone roadmap approval.
+- [x] **Phase 1: Platform Foundation** — Unified navigation, shared UI layout, settings foundation, system health check, error handling, and structured logging.
+- [x] **Phase 2: Provider Management and Model Hub** — Multi-provider BYOK (OpenAI, Anthropic, Gemini, Groq, Ollama, DeepSeek), credential encryption, model catalog, pricing, and side-by-side comparison playground.
+- [x] **Phase 3: Agent Builder** — Multi-agent CRUD, prompt editor, model assignment, tool permissions, memory settings, multilingual configurations (EN/TE/HI), and agent playground.
+- [x] **Phase 4: Central Agent Runtime** — Shared execution engine, agent/version resolution, conversation state, model routing, tool execution pipeline, prompt injection defense, and usage tracing.
+- [x] **Phase 5: Knowledge and RAG** — Multi-format document parsing (PDF, DOCX, CSV, TXT, MD), collections, hybrid vector retrieval, source attribution, and evaluation dataset.
+- [x] **Phase 6: Official WhatsApp Integration** — WhatsApp Cloud API adapter to Central Runtime, 24-hour service window enforcement, template fallback, voice note transcription pipeline, and human handoff.
+- [x] **Phase 7: Telegram Integration** — Telegram Bot API adapter to Central Runtime, webhook configuration, media handling, and agent assignment.
+- [x] **Phase 8: Baileys Experimental Integration** — Isolated long-lived worker, QR pairing, session persistence, reconnection lifecycle, and risk disclosure feature flag.
+- [x] **Phase 9: Unified Inbox and CRM Enhancements** — Multi-channel inbox (WhatsApp + Telegram), customer profile cards, handoff status management, and operator notes.
+- [x] **Phase 10: Workflow Builder** — React Flow visual builder extension with AI Agent nodes, conditional branching, persistent run states, and delayed job execution.
+- [x] **Phase 11: Smart Model Routing and Advanced AI** — Dynamic routing policies (lowest cost, fastest latency, quality preference, capability match, fallback) and routing analytics.
+- [x] **Phase 12: Analytics and Monitoring** — Granular token and cost accounting per model/agent/channel, operational execution tracing, and budget alert thresholds.
+- [x] **Phase 13: Final Product Hardening** — End-to-end security audit, performance stress testing, regression validation, disaster recovery, and production readiness documentation.
 
 ### Out of Scope
 

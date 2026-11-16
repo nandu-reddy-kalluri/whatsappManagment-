@@ -7,10 +7,15 @@ import {
   matchesContactFilters,
   normalizeConversations,
 } from "@/lib/inbox/conversations";
-import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
+import {
+  applyChannelFilter,
+  applyInboxFilter,
+  type ChannelFilter,
+  type InboxFilter,
+} from "@/lib/inbox/inbox-filters";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, MessageSquare, Send, Radio } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -42,7 +47,15 @@ const STATUS_COLORS: Record<ConversationStatus, string> = {
   open: "bg-primary",
   pending: "bg-amber-500",
   closed: "bg-muted-foreground",
+  resolved: "bg-emerald-500",
 };
+
+const CHANNEL_OPTIONS: { label: string; value: ChannelFilter }[] = [
+  { label: "All Channels", value: "all" },
+  { label: "WhatsApp Cloud", value: "whatsapp" },
+  { label: "Telegram", value: "telegram" },
+  { label: "Baileys (Web)", value: "baileys" },
+];
 
 
 export function ConversationList({
@@ -64,10 +77,12 @@ export function ConversationList({
     { label: t("filterOpen"), value: "open" },
     { label: t("filterPending"), value: "pending" },
     { label: t("filterClosed"), value: "closed" },
+    { label: "Resolved", value: "resolved" },
   ], [t]);
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<InboxFilter>(initialFilter);
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>("all");
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -169,6 +184,7 @@ export function ConversationList({
 
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
+    result = applyChannelFilter(result, channelFilter);
 
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
@@ -191,7 +207,7 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, filter, channelFilter, now, search, selectedTagIds, selectedCompany]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -257,6 +273,30 @@ export function ConversationList({
                     "text-sm",
                     filter === opt.value
                       ? "text-primary"
+                      : "text-popover-foreground"
+                  )}
+                >
+                  {opt.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Channel Filter */}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
+              {CHANNEL_OPTIONS.find((c) => c.value === channelFilter)?.label ?? "All Channels"}
+              <ChevronDown className="h-3 w-3" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="border-border bg-popover">
+              {CHANNEL_OPTIONS.map((opt) => (
+                <DropdownMenuItem
+                  key={opt.value}
+                  onClick={() => setChannelFilter(opt.value)}
+                  className={cn(
+                    "text-sm",
+                    channelFilter === opt.value
+                      ? "text-primary font-medium"
                       : "text-popover-foreground"
                   )}
                 >
@@ -433,6 +473,41 @@ interface ConversationItemProps {
   t: ReturnType<typeof useTranslations>;
 }
 
+function ChannelBadge({ channel }: { channel?: string }) {
+  const ch = channel || "whatsapp";
+  if (ch === "telegram") {
+    return (
+      <span
+        title="Telegram"
+        className="inline-flex items-center gap-0.5 rounded border border-sky-500/20 bg-sky-500/10 px-1 py-0.5 text-[9px] font-medium text-sky-600 dark:text-sky-400"
+      >
+        <Send className="h-2.5 w-2.5" />
+        TG
+      </span>
+    );
+  }
+  if (ch === "baileys") {
+    return (
+      <span
+        title="Baileys (Linked Web)"
+        className="inline-flex items-center gap-0.5 rounded border border-indigo-500/20 bg-indigo-500/10 px-1 py-0.5 text-[9px] font-medium text-indigo-600 dark:text-indigo-400"
+      >
+        <Radio className="h-2.5 w-2.5" />
+        Web
+      </span>
+    );
+  }
+  return (
+    <span
+      title="WhatsApp Cloud API"
+      className="inline-flex items-center gap-0.5 rounded border border-emerald-500/20 bg-emerald-500/10 px-1 py-0.5 text-[9px] font-medium text-emerald-600 dark:text-emerald-400"
+    >
+      <MessageSquare className="h-2.5 w-2.5" />
+      WA
+    </span>
+  );
+}
+
 function ConversationItem({
   conversation,
   isActive,
@@ -464,6 +539,7 @@ function ConversationItem({
       {/* Avatar */}
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
         {contact?.avatar_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={contact.avatar_url}
             alt={displayName}
@@ -477,9 +553,12 @@ function ConversationItem({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {displayName}
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-medium text-foreground">
+              {displayName}
+            </span>
+            <ChannelBadge channel={conversation.channel} />
+          </div>
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">

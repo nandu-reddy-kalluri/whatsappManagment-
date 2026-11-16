@@ -122,4 +122,46 @@ describe("encryption", () => {
       expect(() => decrypt("aa:bb:cc:dd")).toThrow(/unrecognised format/);
     });
   });
+
+  describe("key strength, fail-closed & rotation", () => {
+    it("fails closed when ENCRYPTION_KEY is unset or empty", () => {
+      const originalKey = process.env.ENCRYPTION_KEY;
+      try {
+        delete process.env.ENCRYPTION_KEY;
+        expect(() => encrypt("secret")).toThrow(/not configured/);
+        expect(() => decrypt("00:11:22")).toThrow(/not configured/);
+      } finally {
+        process.env.ENCRYPTION_KEY = originalKey;
+      }
+    });
+
+    it("rejects keys that are not 32 bytes (64 hex characters)", () => {
+      const originalKey = process.env.ENCRYPTION_KEY;
+      try {
+        process.env.ENCRYPTION_KEY = "1234abcd"; // 4 bytes
+        expect(() => encrypt("secret")).toThrow(/must be a 64-character hex string/);
+      } finally {
+        process.env.ENCRYPTION_KEY = originalKey;
+      }
+    });
+
+    it("supports key rotation where rotated key rejects prior ciphertexts", () => {
+      const keyA = "11".repeat(32);
+      const keyB = "22".repeat(32);
+      const originalKey = process.env.ENCRYPTION_KEY;
+      try {
+        process.env.ENCRYPTION_KEY = keyA;
+        const cipherA = encrypt("token-with-key-a");
+        expect(decrypt(cipherA)).toBe("token-with-key-a");
+
+        // Rotate to key B
+        process.env.ENCRYPTION_KEY = keyB;
+        expect(() => decrypt(cipherA)).toThrow(); // Authentication tag mismatch
+        const cipherB = encrypt("token-with-key-b");
+        expect(decrypt(cipherB)).toBe("token-with-key-b");
+      } finally {
+        process.env.ENCRYPTION_KEY = originalKey;
+      }
+    });
+  });
 });

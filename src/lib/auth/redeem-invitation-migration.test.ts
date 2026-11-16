@@ -14,6 +14,20 @@ const tablesWithoutDomainData = new Set([
   "account_invitations",
   "member_presence",
   "pending_message_statuses",
+  "whatsapp_inbound_idempotency",
+  "telegram_config",
+  "telegram_inbound_idempotency",
+  "baileys_sessions",
+  "baileys_inbound_idempotency",
+  "contact_timeline_events",
+  "ai_routing_policies",
+  "ai_routing_decisions",
+  "ai_provider_health",
+  "ai_budget_reservations",
+  "analytics_events",
+  "analytics_daily_metrics",
+  "analytics_budget_alerts",
+  "typebot_sessions",
 ]);
 
 function accountScopedTables(): Set<string> {

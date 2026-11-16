@@ -10,6 +10,7 @@ export type AiProviderKey =
   | 'openai'
   | 'anthropic'
   | 'google_gemini'
+  | 'xai'
   | 'deepseek'
   | 'mistral'
   | 'groq'

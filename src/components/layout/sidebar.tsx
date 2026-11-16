@@ -13,6 +13,7 @@ import {
   Bell,
   BookOpen,
   Bot,
+  Calendar,
   Crown,
   GitBranch,
   LayoutDashboard,
@@ -121,6 +122,7 @@ export const navSections: NavSection[] = [
   {
     sectionKey: "sectionCrm",
     items: [
+      { href: "/bookings", labelKey: "bookings", icon: Calendar },
       { href: "/contacts", labelKey: "contacts", icon: Users },
       { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
     ],
@@ -231,7 +233,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             return (
               <div key={section.sectionKey ?? `section-${idx}`} className="space-y-1">
                 {section.sectionKey && (
-                  <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
                     {t(section.sectionKey)}
                   </div>
                 )}
@@ -252,9 +254,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         <Link
                           href={item.href}
                           className={cn(
-                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors lg:py-1.5",
+                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all lg:py-1.5",
                             isActive
-                              ? "bg-primary/10 text-primary"
+                              ? "bg-primary/15 text-primary font-semibold shadow-xs border-l-2 border-primary"
                               : "text-muted-foreground hover:bg-muted hover:text-foreground",
                           )}
                         >

@@ -23,6 +23,7 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
+    "bookings": "Reservas y Calendario",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
@@ -60,9 +61,16 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
+    "bookings": "Reservas y Calendario",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
+    "flows": "Flujos",
+    "models": "Centro de Modelos",
+    "aiAgents": "Agentes IA",
+    "knowledge": "Base de Conocimiento",
+    "analytics": "Analítica",
+    "system": "Salud del Sistema",
     "settings": "Configuración",
     "openMenu": "Abrir menú",
     "openAccountMenu": "Abrir menú de la cuenta",
@@ -765,6 +773,8 @@
   },
   "Pipelines": {
     "page": {
+      "title": "Pipelines de Ventas",
+      "subtitle": "Haz seguimiento de oportunidades y gestiona etapas de acuerdos desde la calificación hasta el cierre",
       "selectPipeline": "Seleccionar pipeline",
       "noPipelinesYet": "Aún no hay pipelines",
       "managePipelines": "Administrar pipelines",
@@ -1363,7 +1373,7 @@
     "list": {
       "title": "Flujos",
       "beta": "Beta",
-      "description": "Crea conversaciones de WhatsApp con ramificaciones y botones. Útil para menús, preguntas frecuentes y triaje antes de que intervenga una persona.",
+      "description": "Crea conversaciones interactivas con botones para WhatsApp y Telegram. Útil para menús, captura de prospectos, preguntas frecuentes y triaje antes de que intervenga un humano.",
       "newFlow": "Nuevo flujo",
       "statusDraft": "Borrador",
       "statusActive": "Activo",
@@ -1514,7 +1524,8 @@
       "categories": {
         "messaging": "Mensajería",
         "logic": "Lógica y datos",
-        "flow": "Control de flujo"
+        "flow": "Control de flujo",
+        "integration": "Integraciones e IA"
       },
       "nodes": {
         "start": {
@@ -1556,6 +1567,22 @@
         "end": {
           "label": "Fin",
           "blurb": "Termina el flujo"
+        },
+        "group": {
+          "label": "Grupo",
+          "blurb": "Agrupa pasos en un bloque contenedor ejecutable"
+        },
+        "ai_agent": {
+          "label": "Agente IA",
+          "blurb": "Invoca el Central Agent Runtime con herramientas ReAct y RAG"
+        },
+        "http_fetch": {
+          "label": "Petición HTTP",
+          "blurb": "Realiza una solicitud HTTP saliente protegida contra SSRF"
+        },
+        "wait": {
+          "label": "Espera / Retardo",
+          "blurb": "Retrasa la ejecución del flujo durante una duración especificada"
         }
       }
     },
@@ -1975,6 +2002,8 @@
       "security": "Acceso y seguridad",
       "appearance": "Apariencia",
       "whatsapp": "WhatsApp",
+      "baileys": "WhatsApp Web",
+      "telegram": "Telegram",
       "templates": "Plantillas",
       "quick-replies": "Respuestas rápidas",
       "fields": "Campos y etiquetas",
@@ -2652,6 +2681,22 @@
       "setTagNeedsTag": "El nodo Etiquetar contacto necesita una etiqueta para aplicar.",
       "setTagNeedsNext": "El nodo Etiquetar contacto debe apuntar a un nodo siguiente.",
       "setTagMissingNext": "El nodo Etiquetar contacto apunta a un nodo inexistente: \"{key}\".",
+      "groupNeedsTitle": "El nodo Grupo debe tener un título.",
+      "groupNeedsBlocks": "El nodo Grupo debe contener al menos un bloque.",
+      "blockNeedsId": "El bloque {n} del grupo debe tener un ID único.",
+      "duplicateBlockId": "ID de bloque duplicado \"{id}\" en el grupo.",
+      "groupMissingNext": "El nodo Grupo apunta a un nodo inexistente: \"{key}\".",
+      "aiAgentNeedsOutputVar": "El nodo Agente IA debe especificar una variable de salida.",
+      "invalidOutputVar": "La variable de salida \"{key}\" solo puede contener letras, números y guion bajo.",
+      "aiAgentNeedsNext": "El nodo Agente IA debe apuntar a un nodo siguiente.",
+      "aiAgentMissingNext": "El nodo Agente IA apunta a un nodo inexistente: \"{key}\".",
+      "httpFetchNeedsUrl": "El nodo Petición HTTP necesita una URL válida.",
+      "httpFetchNeedsMethod": "El método de Petición HTTP debe ser GET, POST, PUT, PATCH o DELETE.",
+      "httpFetchNeedsNext": "El nodo Petición HTTP debe apuntar a un nodo siguiente.",
+      "httpFetchMissingNext": "El nodo Petición HTTP apunta a un nodo inexistente: \"{key}\".",
+      "waitNeedsValidDelay": "El retardo del nodo Espera debe estar entre 1 y 604800 segundos (7 días).",
+      "waitNeedsNext": "El nodo Espera debe apuntar a un nodo siguiente.",
+      "waitMissingNext": "El nodo Espera apunta a un nodo inexistente: \"{key}\".",
       "unknownNodeType": "Tipo de nodo desconocido: \"{type}\"."
     },
     "automations": {

@@ -16,6 +16,8 @@ import {
   HelpCircle,
   UserPlus,
   FileText,
+  FileJson,
+  Sparkles,
 } from "lucide-react";
 
 import { useTranslations } from "next-intl";
@@ -33,6 +35,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { FlowJsonDialog } from "@/components/flows/flow-json-dialog";
+import { TypebotHub } from "@/components/flows/typebot-hub";
+import { TypebotMigrationDialog } from "@/components/flows/typebot-migration-dialog";
+import type { FlowExportBundle } from "@/lib/flows/json-io";
 
 /**
  * Flows list page.
@@ -93,6 +99,18 @@ export default function FlowsPage() {
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
+  const [typebotMigrationOpen, setTypebotMigrationOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"flows" | "typebot">("flows");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("view") === "typebot") {
+        setViewMode("typebot");
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,7 +145,7 @@ export default function FlowsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   async function handleCreate() {
     if (!newName.trim()) return;
@@ -178,6 +196,50 @@ export default function FlowsPage() {
     }
   }
 
+  async function handleImportCreate(bundle: FlowExportBundle) {
+    try {
+      // 1. Create the flow record
+      const createRes = await fetch("/api/flows", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: bundle.name || "Imported Flow",
+          description: bundle.description ?? null,
+          trigger_type: bundle.trigger_type || "keyword",
+          trigger_config: bundle.trigger_config || { keywords: [] },
+        }),
+      });
+      if (!createRes.ok) {
+        throw new Error(`Failed to create flow: ${createRes.status}`);
+      }
+      const { flow } = (await createRes.json()) as { flow: FlowRow };
+
+      // 2. Persist the imported nodes and layout
+      const updateRes = await fetch(`/api/flows/${flow.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: bundle.name || flow.name,
+          description: bundle.description !== undefined ? bundle.description : flow.description,
+          trigger_type: bundle.trigger_type || flow.trigger_type,
+          trigger_config: bundle.trigger_config || flow.trigger_config,
+          entry_node_id: bundle.entry_node_id ?? null,
+          nodes: bundle.nodes,
+        }),
+      });
+      if (!updateRes.ok) {
+        throw new Error(`Failed to save imported flow nodes: ${updateRes.status}`);
+      }
+
+      toast.success(`Workflow "${bundle.name}" imported with ${bundle.nodes.length} nodes!`);
+      router.push(`/flows/${flow.id}`);
+    } catch (err) {
+      console.error(err);
+      toast.error(err instanceof Error ? err.message : "Failed to import flow");
+      throw err;
+    }
+  }
+
   async function handleDelete(flow: FlowRow) {
     const yes = window.confirm(t("deleteConfirm", { name: flow.name }));
     if (!yes) return;
@@ -206,27 +268,81 @@ export default function FlowsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold text-foreground">{t("title")}</h1>
-            <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
-              {t("beta")}
+            <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+              Typebot v3.19 Native
+            </span>
+            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-emerald-400">
+              WhatsApp &amp; Telegram
             </span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("description")}
           </p>
         </div>
-        <GatedButton
-          canAct={canCreate}
-          gateReason={tGate("reasons.createFlows")}
-          onClick={() => setCreateOpen(true)}
-        >
-          <Plus className="h-4 w-4" />
-          {t("newFlow")}
-        </GatedButton>
+
+        <div className="flex items-center gap-2">
+          {/* Mode Switcher */}
+          <div className="flex items-center rounded-lg border border-border/80 bg-muted/60 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("flows")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all",
+                viewMode === "flows"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Workflow className="h-3.5 w-3.5 text-primary" />
+              <span>Visual Flows ({flows.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("typebot")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-all",
+                viewMode === "typebot"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span>Typebot Studio (Docker / Cloud)</span>
+            </button>
+          </div>
+
+          <Button
+            variant="outline"
+            onClick={() => setImportOpen(true)}
+            className="gap-1.5"
+            title="Import flow from JSON or AI generated prompt"
+          >
+            <FileJson className="h-4 w-4 text-primary" />
+            Import Flow
+          </Button>
+
+          {viewMode === "flows" && (
+            <GatedButton
+              canAct={canCreate}
+              gateReason={tGate("reasons.createFlows")}
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="h-4 w-4" />
+              {t("newFlow")}
+            </GatedButton>
+          )}
+        </div>
       </header>
 
-      {flows.length === 0 ? (
+      {viewMode === "typebot" ? (
+        <TypebotHub
+          onSwitchToLegacy={() => setViewMode("flows")}
+          onOpenImport={() => setTypebotMigrationOpen(true)}
+        />
+      ) : flows.length === 0 ? (
         <EmptyState
           onCreate={() => setCreateOpen(true)}
+          onImport={() => setImportOpen(true)}
           canCreate={canCreate}
           t={t}
         />
@@ -320,16 +436,32 @@ export default function FlowsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FlowJsonDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImportCreate={handleImportCreate}
+      />
+
+      <TypebotMigrationDialog
+        open={typebotMigrationOpen}
+        onOpenChange={setTypebotMigrationOpen}
+        onFlowImported={(newId) => {
+          router.push(`/flows/${newId}`);
+        }}
+      />
     </div>
   );
 }
 
 function EmptyState({
   onCreate,
+  onImport,
   canCreate,
   t,
 }: {
   onCreate: () => void;
+  onImport: () => void;
   canCreate: boolean;
   t: ReturnType<typeof useTranslations>;
 }) {
@@ -345,15 +477,24 @@ function EmptyState({
       <p className="mt-1 max-w-md text-sm text-muted-foreground">
         {t("emptyDesc")}
       </p>
-      <GatedButton
-        canAct={canCreate}
-        gateReason={tGate("reasons.createFlows")}
-        onClick={onCreate}
-        className="mt-5"
-      >
-        <Plus className="h-4 w-4" />
-        {t("createFirst")}
-      </GatedButton>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <Button
+          variant="outline"
+          onClick={onImport}
+          className="gap-1.5"
+        >
+          <FileJson className="h-4 w-4 text-primary" />
+          Import Flow JSON
+        </Button>
+        <GatedButton
+          canAct={canCreate}
+          gateReason={tGate("reasons.createFlows")}
+          onClick={onCreate}
+        >
+          <Plus className="h-4 w-4" />
+          {t("createFirst")}
+        </GatedButton>
+      </div>
     </div>
   );
 }

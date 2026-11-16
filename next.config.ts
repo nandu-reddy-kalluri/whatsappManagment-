@@ -25,7 +25,7 @@ const SECURITY_HEADERS = [
     value: "max-age=63072000; includeSubDomains; preload",
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     // Microphone is allowed for same-origin (`self`) so the inbox
@@ -53,10 +53,11 @@ const SECURITY_HEADERS = [
       // and Supabase public-bucket audio/video the inbox renders.
       "media-src 'self' blob: https://*.supabase.co",
       "font-src 'self' data:",
-      // Supabase REST + realtime (WSS). All Meta API calls happen
-      // server-side, so graph.facebook.com does not belong here.
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-      "frame-ancestors 'none'",
+      // Supabase REST + realtime (WSS) + Typebot upstream microservices.
+      "connect-src 'self' https://*.supabase.co wss://*.supabase.co http://localhost:8080 http://localhost:8081",
+      // Frame embeddings for Typebot Studio same-origin & local upstream ports
+      "frame-src 'self' http://localhost:8080 http://localhost:8081",
+      "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; "),
@@ -68,6 +69,9 @@ const APP_LOCALE = ["en", "pt", "es", "ko"].includes(process.env.NEXT_PUBLIC_APP
   : "en";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
+  },
   turbopack: {
     resolveAlias: {
       "@app-messages": `./messages/${APP_LOCALE}.json`,
@@ -77,10 +81,6 @@ const nextConfig: NextConfig = {
   // Docker image can run without node_modules or the Next CLI.
   // Harmless outside Docker: `next start` keeps working as before.
   output: "standalone",
-  experimental: {
-    turbopackPluginRuntimeStrategy: "workerThreads",
-    cpus: 4,
-  },
   // Stop `next dev` from overwriting the repo's hand-written AGENTS.md.
   agentRules: false,
 
@@ -136,6 +136,18 @@ const nextConfig: NextConfig = {
    * they apply to every response regardless of which cache rule
    * matched.
    */
+  async rewrites() {
+    return [
+      {
+        source: "/typebot-app/:path*",
+        destination: "http://localhost:8080/:path*",
+      },
+      {
+        source: "/typebot-viewer/:path*",
+        destination: "http://localhost:8081/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {

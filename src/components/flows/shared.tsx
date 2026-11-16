@@ -17,9 +17,13 @@
  */
 
 import {
+  Bot,
+  Clock,
   Flag,
   GitFork,
+  Globe,
   Inbox,
+  LayoutGrid,
   ListChecks,
   ListPlus,
   MessageCircle,
@@ -50,7 +54,11 @@ export type NodeType =
   | 'condition'
   | 'set_tag'
   | 'handoff'
-  | 'end';
+  | 'end'
+  | 'group'
+  | 'ai_agent'
+  | 'http_fetch'
+  | 'wait';
 
 export interface BuilderNode {
   node_key: string;
@@ -79,10 +87,10 @@ export interface BuilderNode {
 // the canvas, so `start` is just the entry point under Flow control.
 // ------------------------------------------------------------
 
-export type NodeCategory = 'messaging' | 'logic' | 'flow';
+export type NodeCategory = 'messaging' | 'logic' | 'flow' | 'integration';
 
 /** The order categories render in the add-step menu. */
-export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'logic', 'flow'];
+export const NODE_CATEGORIES: NodeCategory[] = ['messaging', 'logic', 'flow', 'integration'];
 
 export const NODE_META: Record<
   NodeType,
@@ -157,6 +165,30 @@ export const NODE_META: Record<
     color: 'text-muted-foreground',
     category: 'flow',
   },
+  group: {
+    slugSeed: 'Group',
+    icon: LayoutGrid,
+    color: 'text-violet-400',
+    category: 'flow',
+  },
+  ai_agent: {
+    slugSeed: 'AI Agent',
+    icon: Bot,
+    color: 'text-emerald-500',
+    category: 'integration',
+  },
+  http_fetch: {
+    slugSeed: 'HTTP Fetch',
+    icon: Globe,
+    color: 'text-blue-400',
+    category: 'integration',
+  },
+  wait: {
+    slugSeed: 'Wait / Delay',
+    icon: Clock,
+    color: 'text-orange-400',
+    category: 'logic',
+  },
 };
 
 /**
@@ -197,6 +229,10 @@ const NODE_HUE: Record<NodeType, { l: number; c: number; h: number }> = {
   set_tag: { l: 0.65, c: 0.15, h: 350 }, // pink
   handoff: { l: 0.65, c: 0.17, h: 16 }, // rose — hands off
   end: { l: 0.55, c: 0.01, h: 260 }, // neutral grey — terminal
+  group: { l: 0.6, c: 0.18, h: 293 },     // violet — container
+  ai_agent: { l: 0.65, c: 0.14, h: 162 },  // emerald — AI
+  http_fetch: { l: 0.6, c: 0.16, h: 240 }, // blue — network
+  wait: { l: 0.7, c: 0.13, h: 45 },        // orange — time
 };
 
 export interface NodeColors {
@@ -413,6 +449,35 @@ export function summarizeNode(
     case 'handoff': {
       const note = typeof cfg.note === 'string' ? cfg.note : '';
       return note.length > 0 ? truncate(note) : null;
+    }
+    case 'group': {
+      const title = typeof cfg.title === 'string' ? cfg.title : '';
+      const blocks = Array.isArray(cfg.blocks) ? cfg.blocks : [];
+      if (title.length > 0) {
+        return blocks.length > 0
+          ? `${truncate(title, 50)} · ${blocks.length} block${blocks.length === 1 ? '' : 's'}`
+          : truncate(title);
+      }
+      return blocks.length > 0
+        ? `${blocks.length} block${blocks.length === 1 ? '' : 's'}`
+        : null;
+    }
+    case 'ai_agent': {
+      const outputVar = typeof cfg.output_var === 'string' ? cfg.output_var : '';
+      return outputVar ? `→ vars.${outputVar}` : t ? t('aiAgentDefault') : 'AI Agent';
+    }
+    case 'http_fetch': {
+      const method = typeof cfg.method === 'string' ? cfg.method : 'GET';
+      const url = typeof cfg.url === 'string' ? cfg.url : '';
+      return url ? `${method} ${truncate(url, 60)}` : t ? t('httpFetchDefault') : 'HTTP Request';
+    }
+    case 'wait': {
+      const delay = typeof cfg.delay_seconds === 'number' ? cfg.delay_seconds : 0;
+      if (delay <= 0) return t ? t('waitDefault') : 'Wait / Delay';
+      if (delay < 60) return `${delay}s`;
+      if (delay < 3600) return `${Math.round(delay / 60)}m`;
+      if (delay < 86400) return `${Math.round(delay / 3600)}h`;
+      return `${Math.round(delay / 86400)}d`;
     }
   }
 }

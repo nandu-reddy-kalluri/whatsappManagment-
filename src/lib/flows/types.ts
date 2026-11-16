@@ -173,19 +173,131 @@ export interface SetTagNodeConfig {
   next_node_key: string;
 }
 
+// ============================================================
+// Phase 10 Visual Workflow Builder Node & Block Configurations
+// ============================================================
+
+export type FlowBlockType =
+  | "message"
+  | "input"
+  | "condition"
+  | "ai_agent"
+  | "http_fetch"
+  | "wait";
+
+export interface FlowBlockBase {
+  id: string;
+  block_type: FlowBlockType;
+  title?: string;
+}
+
+export interface MessageBlock extends FlowBlockBase {
+  block_type: "message";
+  text: string;
+  media_url?: string;
+  media_type?: "image" | "video" | "document" | "audio";
+}
+
+export interface InputBlock extends FlowBlockBase {
+  block_type: "input";
+  input_type: "text" | "buttons" | "list";
+  prompt_text: string;
+  var_key: string;
+  buttons?: Array<{ reply_id: string; title: string; next_node_key?: string }>;
+  sections?: Array<{
+    title?: string;
+    rows: Array<{ reply_id: string; title: string; description?: string; next_node_key?: string }>;
+  }>;
+  next_node_key?: string;
+}
+
+export interface ConditionBlockRule {
+  subject: "var" | "tag" | "contact_field";
+  subject_key: string;
+  operator: "equals" | "not_equals" | "contains" | "present" | "absent" | "greater_than" | "less_than";
+  value?: string;
+}
+
+export interface ConditionBlock extends FlowBlockBase {
+  block_type: "condition";
+  rules: ConditionBlockRule[];
+  match_mode?: "all" | "any";
+  true_next?: string;
+  false_next?: string;
+}
+
+export interface AiAgentBlock extends FlowBlockBase {
+  block_type: "ai_agent";
+  agent_id?: string;
+  system_prompt_override?: string;
+  knowledge_collection_ids?: string[];
+  tools_enabled?: string[];
+  output_var: string;
+  next_node_key?: string;
+}
+
+export interface HttpFetchBlock extends FlowBlockBase {
+  block_type: "http_fetch";
+  url: string;
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  headers?: Record<string, string>;
+  body?: string;
+  output_var?: string;
+  next_node_key?: string;
+}
+
+export interface WaitBlock extends FlowBlockBase {
+  block_type: "wait";
+  delay_seconds: number;
+  next_node_key?: string;
+}
+
+export type FlowBlock =
+  | MessageBlock
+  | InputBlock
+  | ConditionBlock
+  | AiAgentBlock
+  | HttpFetchBlock
+  | WaitBlock;
+
+export interface GroupNodeConfig {
+  title: string;
+  blocks: FlowBlock[];
+  next_node_key?: string;
+}
+
+export interface AiAgentNodeConfig {
+  agent_id?: string;
+  system_prompt_override?: string;
+  knowledge_collection_ids?: string[];
+  tools_enabled?: string[];
+  output_var: string;
+  next_node_key: string;
+}
+
+export interface HttpFetchNodeConfig {
+  url: string;
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  headers?: Record<string, string>;
+  body?: string;
+  output_var?: string;
+  next_node_key: string;
+}
+
+export interface WaitNodeConfig {
+  delay_seconds: number;
+  next_node_key: string;
+}
+
 // Terminal nodes carry no config — they just stop the run.
 export type EndNodeConfig = Record<string, never>;
 
 /**
- * Total union — every concrete node_type the v1 engine understands.
- * Add new node types here and the engine's switch will flag missing
- * cases via TypeScript's exhaustiveness check.
- *
- * v1.5+ additions (collect_input, condition, set_tag, http_fetch) will
- * extend this union — out-of-scope for the v1 engine PR.
+ * Total union — every concrete node_type the engine understands.
  */
 export type FlowNodeConfig =
   | { node_type: "start"; config: StartNodeConfig }
+  | { node_type: "group"; config: GroupNodeConfig }
   | { node_type: "send_message"; config: SendMessageNodeConfig }
   | { node_type: "send_buttons"; config: SendButtonsNodeConfig }
   | { node_type: "send_list"; config: SendListNodeConfig }
@@ -193,6 +305,9 @@ export type FlowNodeConfig =
   | { node_type: "collect_input"; config: CollectInputNodeConfig }
   | { node_type: "condition"; config: ConditionNodeConfig }
   | { node_type: "set_tag"; config: SetTagNodeConfig }
+  | { node_type: "ai_agent"; config: AiAgentNodeConfig }
+  | { node_type: "http_fetch"; config: HttpFetchNodeConfig }
+  | { node_type: "wait"; config: WaitNodeConfig }
   | { node_type: "handoff"; config: HandoffNodeConfig }
   | { node_type: "end"; config: EndNodeConfig };
 
@@ -277,6 +392,9 @@ export interface FlowRunRow {
   last_prompt_message_id: string | null;
   vars: Record<string, unknown>;
   reprompt_count: number;
+  step_count?: number;
+  last_node_key?: string | null;
+  wake_at?: string | null;
   started_at: string;
   last_advanced_at: string;
   ended_at: string | null;
@@ -380,6 +498,10 @@ export const AUTO_ADVANCING_NODE_TYPES: ReadonlySet<string> = new Set([
   "send_media",
   "condition",
   "set_tag",
+  "ai_agent",
+  "http_fetch",
+  "wait",
+  "group",
 ]);
 
 export const MAX_NODES_PER_ADVANCE = 25;

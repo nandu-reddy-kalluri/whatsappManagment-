@@ -48,7 +48,7 @@ export function StatusDot({
   tone = 'ok',
   className,
 }: {
-  tone?: 'ok' | 'muted';
+  tone?: 'ok' | 'warn' | 'muted';
   className?: string;
 }) {
   return (
@@ -56,7 +56,11 @@ export function StatusDot({
       aria-hidden
       className={cn(
         'inline-block size-1.5 shrink-0 rounded-full',
-        tone === 'ok' ? 'bg-emerald-500' : 'bg-muted-foreground',
+        tone === 'ok'
+          ? 'bg-emerald-500'
+          : tone === 'warn'
+          ? 'bg-amber-400'
+          : 'bg-muted-foreground',
         className,
       )}
     />

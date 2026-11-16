@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
-import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
+import { getMediaUrl } from '@/lib/whatsapp/meta-api'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
 import {
@@ -21,6 +21,7 @@ import {
 import { readCappedBody } from '@/lib/whatsapp/webhook-body'
 import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
+import { dispatchInboundToTypebot } from '@/lib/typebot/ingress'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import {
@@ -32,6 +33,12 @@ import {
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
 import { applyMessageStatus } from '@/lib/whatsapp/message-status-sync'
+import type {
+  TurnRoutingOutcome,
+  WebhookIngressContext,
+} from '@/lib/whatsapp/webhook/types'
+import { downloadWhatsAppVoiceNote } from '@/lib/whatsapp/voice/downloader'
+import { transcribeVoiceNote } from '@/lib/whatsapp/voice/transcriber'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -781,7 +788,39 @@ async function processMessage(
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
   // ============================================================
-  // Flow runner dispatch.
+  // Typebot runtime dispatch (Wave 4).
+  //
+  // Checked first for active Typebot sessions or Typebot keyword triggers.
+  // If Typebot consumes the message (resumed an active turn or started
+  // a new Typebot conversation), it suppresses native flows, automations,
+  // and AI auto-replies. Never throws.
+  // ============================================================
+  const typebotResult = await dispatchInboundToTypebot({
+    accountId,
+    userId: configOwnerUserId,
+    contactId: contactRecord.id,
+    conversationId: conversation.id,
+    channel: 'whatsapp',
+    message: interactiveReplyId
+      ? {
+          kind: 'interactive_reply',
+          reply_id: interactiveReplyId,
+          reply_title: contentText ?? '',
+          meta_message_id: message.id,
+        }
+      : {
+          kind: 'text',
+          text: contentText ?? message.text?.body ?? '',
+          meta_message_id: message.id,
+        },
+    contactPhone: contactRecord.phone,
+    contactName: contactRecord.name,
+  })
+
+  // ============================================================
+  // Native Flow runner dispatch.
+  //
+  // Checked only if Typebot did not consume the message.
   //
   // If the runner consumes the message (it either advanced an active
   // run or started a new one), we suppress the `new_message_received`
@@ -799,26 +838,28 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = await dispatchInboundToFlows({
-    accountId,
-    userId: configOwnerUserId,
-    contactId: contactRecord.id,
-    conversationId: conversation.id,
-    message:
-      interactiveReplyId
-        ? {
-            kind: 'interactive_reply',
-            reply_id: interactiveReplyId,
-            reply_title: contentText ?? '',
-            meta_message_id: message.id,
-          }
-        : {
-            kind: 'text',
-            text: contentText ?? message.text?.body ?? '',
-            meta_message_id: message.id,
-          },
-    isFirstInboundMessage,
-  })
+  const flowResult = typebotResult.consumed
+    ? { consumed: true, runId: null, flowId: null, outcome: 'consumed_by_typebot' as const }
+    : await dispatchInboundToFlows({
+        accountId,
+        userId: configOwnerUserId,
+        contactId: contactRecord.id,
+        conversationId: conversation.id,
+        message:
+          interactiveReplyId
+            ? {
+                kind: 'interactive_reply',
+                reply_id: interactiveReplyId,
+                reply_title: contentText ?? '',
+                meta_message_id: message.id,
+              }
+            : {
+                kind: 'text',
+                text: contentText ?? message.text?.body ?? '',
+                meta_message_id: message.id,
+              },
+        isFirstInboundMessage,
+      })
   const flowConsumed = flowResult.consumed
 
   // Fire any automations that react to this webhook event. All dispatches
@@ -1055,8 +1096,31 @@ async function parseMessageContent(
 
     case 'audio':
       if (message.audio?.id) {
+        let transcribedText: string | null = null
+        try {
+          if (process.env.OPENAI_API_KEY || process.env.GROQ_API_KEY) {
+            const downloaded = await downloadWhatsAppVoiceNote({
+              mediaId: message.audio.id,
+              accessToken,
+              claimedMimeType: message.audio.mime_type,
+            })
+            const transcription = await transcribeVoiceNote({
+              audioBuffer: downloaded.buffer,
+              fileName: `voice_${message.audio.id}.ogg`,
+              mimeType: downloaded.inspection.mimeType,
+            })
+            transcribedText = transcription.text || null
+          }
+        } catch (error) {
+          console.warn(
+            '[webhook] Voice note transcription failed (best effort):',
+            error instanceof Error ? error.message : error
+          )
+        }
+
         return {
           ...empty,
+          contentText: transcribedText,
           mediaUrl: await verifyAndBuildUrl(message.audio.id),
           mediaType: message.audio.mime_type,
         }
@@ -1387,3 +1451,95 @@ async function findOrCreateConversation(
 
   return { conversation: newConv, created: true }
 }
+
+/**
+ * Evaluates inbound turn routing priorities across Flows, Automations,
+ * the Central Agent Runtime, and legacy auto-reply.
+ *
+ * Priorities:
+ * 1. Flow consumption (Flows win over LLMs).
+ * 2. Human assignee presence (Human-to-human preserved; AI suppressed).
+ * 3. Thread-level handoff disable flag (Prior handoff preserved; AI suppressed).
+ * 4. Interactive button/list reply without flow consumer (dispatched to automations).
+ * 5. Text content routing: Central Agent Runtime if enabled, else legacy auto-reply.
+ */
+export function determineTurnRoutingTarget(params: {
+  contentConsumed: boolean
+  hasInteractiveReply: boolean
+  hasInboundText: boolean
+  hasHumanAssignee: boolean
+  aiAutoreplyDisabled: boolean
+  isCentralRuntimeActive: boolean
+}): TurnRoutingOutcome {
+  if (params.contentConsumed) {
+    return {
+      routedTo: 'flow',
+      reason: 'Turn consumed by active flow or waiting automation reply step',
+    }
+  }
+  if (params.hasHumanAssignee) {
+    return {
+      routedTo: 'suppressed',
+      reason: 'Human agent assigned to conversation; AI auto-reply suppressed',
+    }
+  }
+  if (params.aiAutoreplyDisabled) {
+    return {
+      routedTo: 'suppressed',
+      reason: 'AI auto-reply disabled for this conversation thread',
+    }
+  }
+  if (params.hasInteractiveReply) {
+    return {
+      routedTo: 'automation',
+      reason: 'Interactive reply dispatched to automation triggers',
+    }
+  }
+  if (!params.hasInboundText) {
+    return {
+      routedTo: 'suppressed',
+      reason: 'Inbound message carries no textual content for AI evaluation',
+    }
+  }
+  if (params.isCentralRuntimeActive) {
+    return {
+      routedTo: 'central_runtime',
+      reason: 'Routed to Central Agent Runtime ReAct execution pipeline',
+    }
+  }
+  return {
+    routedTo: 'legacy_autoreply',
+    reason: 'Routed to legacy AI auto-reply engine',
+  }
+}
+
+/**
+ * Constructs a tenant-scoped WebhookIngressContext for downstream auditing and tracing.
+ */
+export function buildWebhookIngressContext(params: {
+  accountId: string
+  conversationId: string
+  contactId: string
+  configOwnerUserId: string
+  rawBody: string
+  signatureHeader: string | null
+  wamid: string
+  messageText?: string
+  interactiveReplyId?: string
+  phoneNumberId?: string
+}): WebhookIngressContext {
+  return {
+    accountId: params.accountId,
+    conversationId: params.conversationId,
+    contactId: params.contactId,
+    configOwnerUserId: params.configOwnerUserId,
+    rawBody: params.rawBody,
+    signatureHeader: params.signatureHeader,
+    wamid: params.wamid,
+    timestamp: Date.now(),
+    messageText: params.messageText,
+    interactiveReplyId: params.interactiveReplyId,
+    phoneNumberId: params.phoneNumberId,
+  }
+}
+

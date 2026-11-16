@@ -86,8 +86,10 @@ function DashboardPageInner() {
 
   useEffect(() => {
     const tick = window.setInterval(() => {
-      setNow(Date.now())
-      if (document.visibilityState === 'visible') refresh(range)
+      if (document.visibilityState === 'visible') {
+        setNow(Date.now())
+        refresh(range)
+      }
     }, POLL_MS)
     return () => window.clearInterval(tick)
   }, [range, refresh])

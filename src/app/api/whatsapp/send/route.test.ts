@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // Records of what the route wrote, so we can assert the right rows landed.
 const conversationInserts: Array<Record<string, unknown>> = []
 const messageInserts: Array<Record<string, unknown>> = []
+const timelineInserts: Array<Record<string, unknown>> = []
 
 // Toggles for the per-test scenario.
 let existingConversation: Record<string, unknown> | null = null
@@ -117,6 +118,7 @@ function makeSupabaseMock() {
         }
       }
       if (table === 'messages') messageInserts.push(payload)
+      if (table === 'contact_timeline_events') timelineInserts.push(payload)
       return b
     })
     b.single = vi.fn(terminal)
@@ -340,5 +342,81 @@ describe('POST /api/whatsapp/send — role enforcement', () => {
 
     expect(res.status).toBe(200)
     expect(sendTemplateMessage).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('POST /api/whatsapp/send — internal private notes (INBX-02, CRM-01)', () => {
+  beforeEach(() => {
+    conversationInserts.length = 0
+    messageInserts.length = 0
+    timelineInserts.length = 0
+    existingConversation = {
+      id: 'conv-123',
+      account_id: 'acct-1',
+      contact_id: 'contact-1',
+      contact: CONTACT,
+    }
+    callerRole = 'agent'
+    supabaseMock = makeSupabaseMock()
+    sendTemplateMessage.mockClear()
+  })
+
+  it('saves an internal note and records timeline event without sending to Meta', async () => {
+    const res = await POST(
+      new Request('http://localhost/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversation_id: 'conv-123',
+          content_text: 'Customer requested callback on Monday',
+          is_internal: true,
+        }),
+      })
+    )
+
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.success).toBe(true)
+    expect(json.is_internal).toBe(true)
+
+    // Meta API must NOT be called
+    expect(sendTemplateMessage).not.toHaveBeenCalled()
+
+    // Must insert into messages with is_internal = true
+    expect(messageInserts).toHaveLength(1)
+    expect(messageInserts[0]).toMatchObject({
+      conversation_id: 'conv-123',
+      sender_type: 'agent',
+      is_internal: true,
+      content_text: 'Customer requested callback on Monday',
+      status: 'sent',
+    })
+
+    // Must record contact timeline event
+    expect(timelineInserts).toHaveLength(1)
+    expect(timelineInserts[0]).toMatchObject({
+      account_id: 'acct-1',
+      contact_id: 'contact-1',
+      event_type: 'note_added',
+      actor_type: 'agent',
+    })
+  })
+
+  it('rejects internal notes with missing text', async () => {
+    const res = await POST(
+      new Request('http://localhost/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          conversation_id: 'conv-123',
+          content_text: '   ',
+          is_internal: true,
+        }),
+      })
+    )
+
+    expect(res.status).toBe(400)
+    expect(sendTemplateMessage).not.toHaveBeenCalled()
+    expect(messageInserts).toHaveLength(0)
   })
 })

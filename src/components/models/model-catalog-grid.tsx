@@ -43,6 +43,10 @@ const PROVIDER_THEMES: Record<
     label: 'Google Gemini',
     badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
   },
+  xai: {
+    label: 'xAI (Grok)',
+    badgeClass: 'bg-zinc-700/10 text-zinc-800 dark:text-zinc-200 border-zinc-500/30',
+  },
   deepseek: {
     label: 'DeepSeek',
     badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
@@ -160,8 +164,13 @@ export function ModelCatalogGrid({
                     {theme.label}
                   </Badge>
                   <span className="rounded-md bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {CATEGORY_LABELS[model.category] || model.category}
+                    {CATEGORY_LABELS[model.category] || model.category || 'General'}
                   </span>
+                  {model.isDiscovered && (
+                    <Badge variant="outline" className="text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30">
+                      Discovered
+                    </Badge>
+                  )}
                 </div>
 
                 {model.isConnected ? (
@@ -190,7 +199,7 @@ export function ModelCatalogGrid({
               <div className="mt-4 flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                   <Cpu className="h-3 w-3" />
-                  {formatContext(model.contextWindow)}
+                  {model.contextWindow > 0 ? formatContext(model.contextWindow) : 'Dynamic ctx'}
                 </span>
 
                 {model.maxOutputTokens > 0 && (

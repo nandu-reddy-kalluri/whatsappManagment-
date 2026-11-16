@@ -22,6 +22,7 @@ import {
   Plus,
   MessageSquareDashed,
   Zap,
+  Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -112,7 +113,7 @@ interface MediaDraft {
 interface MessageComposerProps {
   conversationId: string;
   sessionExpired: boolean;
-  onSend: (text: string, replyToId?: string) => void;
+  onSend: (text: string, replyToId?: string, isInternal?: boolean) => void;
   onSendMedia: (payload: SendMediaPayload) => void;
   onSendInteractive: (payload: InteractiveMessagePayload, replyToId?: string) => void;
   onOpenTemplates: () => void;
@@ -145,6 +146,7 @@ export function MessageComposer({
   const tGate = useTranslations("GatedButton");
 
   const [text, setText] = useState("");
+  const [isNoteMode, setIsNoteMode] = useState(false);
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -237,11 +239,11 @@ export function MessageComposer({
 
   const handleSend = useCallback(async () => {
     const trimmed = text.trim();
-    if (!trimmed || sending || sessionExpired) return;
+    if (!trimmed || sending || (!isNoteMode && sessionExpired)) return;
 
     setSending(true);
     try {
-      onSend(trimmed, replyTo?.id);
+      onSend(trimmed, replyTo?.id, isNoteMode);
       setText("");
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
@@ -249,16 +251,19 @@ export function MessageComposer({
     } finally {
       setSending(false);
     }
-  }, [text, sending, sessionExpired, onSend, replyTo?.id]);
+  }, [text, sending, sessionExpired, onSend, replyTo?.id, isNoteMode]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Enter" && !e.shiftKey && enterSends) {
         e.preventDefault();
         handleSend();
+      } else if (e.key === "/" && !text && !isNoteMode) {
+        e.preventDefault();
+        setQuickReplyOpen(true);
       }
     },
-    [handleSend, enterSends]
+    [handleSend, enterSends, text, isNoteMode]
   );
 
   const handleChange = useCallback(
@@ -612,6 +617,40 @@ export function MessageComposer({
         }}
       />
 
+      {/* Mode switcher: Customer Reply vs Private Internal Note */}
+      <div className="mb-2 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setIsNoteMode(false)}
+          className={cn(
+            "rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
+            !isNoteMode
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground hover:text-foreground"
+          )}
+        >
+          Reply
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsNoteMode(true)}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors",
+            isNoteMode
+              ? "bg-amber-600 text-white shadow-sm"
+              : "bg-muted text-muted-foreground hover:text-foreground"
+          )}
+        >
+          <Lock className="h-3 w-3" />
+          <span>Private Note</span>
+        </button>
+        {isNoteMode && (
+          <span className="ml-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            Visible to team only (not sent to contact)
+          </span>
+        )}
+      </div>
+
       {draft ? (
         <MediaDraftPreview
           draft={draft}
@@ -756,19 +795,24 @@ export function MessageComposer({
             placeholder={
               readOnly
                 ? t("readOnlyPlaceholder")
-                : sessionExpired
-                  ? t("sessionExpiredPlaceholder")
-                  : t("typeMessagePlaceholder")
+                : isNoteMode
+                  ? "Add internal note (visible to team only)..."
+                  : sessionExpired
+                    ? t("sessionExpiredPlaceholder")
+                    : t("typeMessagePlaceholder")
             }
-            disabled={sessionExpired || readOnly}
+            disabled={isNoteMode ? readOnly : (sessionExpired || readOnly)}
             rows={1}
             // Textarea keeps its own inline title — the GatedButton
             // wrapping pattern doesn't apply to non-button inputs.
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
-              (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
+              "order-1 min-w-0 flex-1 resize-none rounded-xl px-4 py-2.5 text-sm outline-none transition-colors sm:order-2",
+              isNoteMode
+                ? "border border-amber-500/50 bg-amber-500/5 text-foreground placeholder-amber-700/60 focus:border-amber-500 dark:placeholder-amber-400/60"
+                : "border border-border bg-muted text-foreground placeholder-muted-foreground focus:border-primary/50",
+              (!isNoteMode && sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
 
@@ -776,11 +820,23 @@ export function MessageComposer({
             size="sm"
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
-            disabled={!text.trim() || sessionExpired || sending}
+            disabled={!text.trim() || sending || (!isNoteMode && sessionExpired)}
             onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
+            className={cn(
+              "order-1 h-9 shrink-0 disabled:opacity-40 sm:order-3",
+              isNoteMode
+                ? "bg-amber-600 px-3 text-white hover:bg-amber-700 w-auto"
+                : "bg-primary p-0 hover:bg-primary/90 w-9"
+            )}
           >
-            <Send className="h-4 w-4" />
+            {isNoteMode ? (
+              <span className="flex items-center gap-1 text-xs font-medium">
+                <Lock className="h-3.5 w-3.5" />
+                Note
+              </span>
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
           </GatedButton>
         </div>
       )}

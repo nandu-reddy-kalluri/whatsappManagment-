@@ -5,10 +5,13 @@ import {
   filterCatalogModels,
   listCatalogModels,
   getCatalogModel,
-  discoverProviderModels,
+  mergeDiscoveredModels,
+  calculatePricingProvenance,
   type CatalogModel,
   type ModelPricing,
+  type DiscoveredModelSummary,
 } from './catalog'
+import { discoverProviderModels } from './discovery'
 
 describe('Model Catalog Engine & Pricing Calculator', () => {
   describe('estimateCost', () => {
@@ -336,6 +339,30 @@ describe('Model Catalog Engine & Pricing Calculator', () => {
       expect(model!.modelName).toBe('GPT-4o')
       expect(model!.pricing?.outputPricePerMillion).toBe(10)
     })
+
+    it('falls back to default market models when database has no records or errors', async () => {
+      const emptyMockSupabase = {
+        from: () => ({
+          select: () => ({
+            order: () => Promise.resolve({ data: [], error: null }),
+            eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
+          }),
+        }),
+      } as unknown as Parameters<typeof listCatalogModels>[0]
+
+      const fallbackModels = await listCatalogModels(emptyMockSupabase, {}, ['xai', 'google_gemini'])
+
+      expect(fallbackModels.length).toBeGreaterThan(10)
+      const grok = fallbackModels.find((m) => m.id === 'grok-2-latest')
+      expect(grok).toBeDefined()
+      expect(grok?.providerKey).toBe('xai')
+      expect(grok?.isConnected).toBe(true)
+
+      const gemini = fallbackModels.find((m) => m.id === 'gemini-2.0-flash')
+      expect(gemini).toBeDefined()
+      expect(gemini?.providerKey).toBe('google_gemini')
+      expect(gemini?.isConnected).toBe(true)
+    })
   })
 
   describe('discoverProviderModels', () => {
@@ -409,6 +436,339 @@ describe('Model Catalog Engine & Pricing Calculator', () => {
       await expect(
         discoverProviderModels('openai', 'key', 'http://169.254.169.254/v1'),
       ).rejects.toThrow('SSRF blocked')
+    })
+  })
+
+  describe('Dynamic Model Discovery Merging & State Resilience (Task 2)', () => {
+    const baseCatalog: CatalogModel[] = [
+      {
+        id: 'gpt-4o',
+        providerKey: 'openai',
+        modelName: 'GPT-4o',
+        category: 'general_chat',
+        contextWindow: 128000,
+        maxOutputTokens: 16384,
+        supportsTools: true,
+        supportsVision: true,
+        supportsStreaming: true,
+        supportsStructuredOutput: true,
+        pricing: null,
+      },
+    ]
+
+    it('newly discovered uncataloged model appears in the list with isDiscovered: true', () => {
+      const incoming: DiscoveredModelSummary[] = [
+        {
+          id: 'qwen2.5-coder:7b',
+          name: 'Qwen 2.5 Coder 7B',
+          providerKey: 'ollama',
+          category: 'coding',
+          contextWindow: 32768,
+          isCatalogMatch: false,
+        },
+      ]
+
+      const uncataloged = mergeDiscoveredModels(baseCatalog, [], incoming)
+      expect(uncataloged).toHaveLength(1)
+      expect(uncataloged[0].id).toBe('qwen2.5-coder:7b')
+      expect(uncataloged[0].modelName).toBe('Qwen 2.5 Coder 7B')
+      expect(uncataloged[0].providerKey).toBe('ollama')
+      expect(uncataloged[0].category).toBe('coding')
+      expect(uncataloged[0].isDiscovered).toBe(true)
+      expect(uncataloged[0].isConnected).toBe(true)
+      expect(uncataloged[0].pricing).toBeNull()
+    })
+
+    it('catalog-matched model does not appear twice in uncataloged list', () => {
+      const incoming: DiscoveredModelSummary[] = [
+        {
+          id: 'gpt-4o', // Already in baseCatalog
+          name: 'GPT-4o',
+          providerKey: 'openai',
+          isCatalogMatch: true,
+        },
+        {
+          id: 'deepseek-r1:8b',
+          name: 'DeepSeek R1 8B',
+          providerKey: 'ollama',
+          isCatalogMatch: false,
+        },
+      ]
+
+      const uncataloged = mergeDiscoveredModels(baseCatalog, [], incoming)
+      expect(uncataloged).toHaveLength(1)
+      expect(uncataloged[0].id).toBe('deepseek-r1:8b')
+      // Catalog model is not duplicated
+      const combined = [...baseCatalog, ...uncataloged]
+      expect(combined.filter((m) => m.id === 'gpt-4o')).toHaveLength(1)
+    })
+
+    it('repeated discovery does not create duplicate entries and updates existing', () => {
+      const initialIncoming: DiscoveredModelSummary[] = [
+        {
+          id: 'custom-model:v1',
+          name: 'Custom Model v1',
+          providerKey: 'ollama',
+          contextWindow: 8192,
+        },
+      ]
+
+      const firstPass = mergeDiscoveredModels(baseCatalog, [], initialIncoming)
+      expect(firstPass).toHaveLength(1)
+      expect(firstPass[0].contextWindow).toBe(8192)
+
+      // Second discovery run with updated contextWindow and an additional model
+      const secondIncoming: DiscoveredModelSummary[] = [
+        {
+          id: 'custom-model:v1',
+          name: 'Custom Model v1 (Updated)',
+          providerKey: 'ollama',
+          contextWindow: 16384,
+        },
+        {
+          id: 'custom-model:v2',
+          name: 'Custom Model v2',
+          providerKey: 'ollama',
+        },
+      ]
+
+      const secondPass = mergeDiscoveredModels(baseCatalog, firstPass, secondIncoming)
+      expect(secondPass).toHaveLength(2)
+      // Updated the existing model without duplicating
+      const v1Matches = secondPass.filter((m) => m.id === 'custom-model:v1')
+      expect(v1Matches).toHaveLength(1)
+      expect(v1Matches[0].modelName).toBe('Custom Model v1 (Updated)')
+      expect(v1Matches[0].contextWindow).toBe(16384)
+    })
+
+    it('discovery with partial or missing metadata does not crash and applies safe defaults', () => {
+      const partialIncoming: DiscoveredModelSummary[] = [
+        {
+          id: 'bare-bones-model',
+          name: '', // Empty name
+          providerKey: 'together',
+          // Missing category and contextWindow
+        },
+      ]
+
+      const uncataloged = mergeDiscoveredModels(baseCatalog, [], partialIncoming)
+      expect(uncataloged).toHaveLength(1)
+      expect(uncataloged[0].id).toBe('bare-bones-model')
+      expect(uncataloged[0].modelName).toBe('bare-bones-model') // Falls back to ID
+      expect(uncataloged[0].category).toBe('general_chat') // Safe fallback category
+      expect(uncataloged[0].contextWindow).toBe(0) // Safe non-crash context
+      expect(uncataloged[0].maxOutputTokens).toBe(0)
+      expect(uncataloged[0].pricing).toBeNull() // Pricing remains unknown, never invented
+    })
+
+    it('failed discovery preserves existing catalog and discovered models', () => {
+      const existingDiscovered: CatalogModel[] = [
+        {
+          id: 'saved-discovered-model',
+          providerKey: 'ollama',
+          modelName: 'Saved Model',
+          category: 'general_chat',
+          contextWindow: 4096,
+          maxOutputTokens: 0,
+          supportsTools: false,
+          supportsVision: false,
+          supportsStreaming: true,
+          supportsStructuredOutput: false,
+          pricing: null,
+          isDiscovered: true,
+          isConnected: true,
+        },
+      ]
+
+      // Simulate a failed discovery where incoming array is empty (error caught in UI)
+      // and previous state is retained
+      const result = mergeDiscoveredModels(baseCatalog, existingDiscovered, [])
+      expect(result).toHaveLength(1)
+      expect(result[0].id).toBe('saved-discovered-model')
+      // Catalog models remain untouched
+      expect(baseCatalog).toHaveLength(1)
+      expect(baseCatalog[0].id).toBe('gpt-4o')
+    })
+  })
+
+  describe('calculatePricingProvenance (Task 3)', () => {
+    const verifiedPricing: ModelPricing = {
+      modelId: 'gpt-4o',
+      inputPricePerMillion: 2.5,
+      outputPricePerMillion: 10.0,
+      cachedInputPricePerMillion: 1.25,
+      currency: 'USD',
+      effectiveDate: '2026-01-01T00:00:00Z',
+      sourceUrl: 'https://openai.com/api/pricing/',
+      verifiedAt: '2026-01-01T00:00:00Z',
+      isVerified: true,
+      pricingTier: 'standard',
+      verificationStatus: 'current',
+    }
+
+    const makeModel = (overrides: Partial<CatalogModel>): CatalogModel => ({
+      id: 'test-model',
+      providerKey: 'openai',
+      modelName: 'Test Model',
+      category: 'general_chat',
+      contextWindow: 128000,
+      maxOutputTokens: 4096,
+      supportsTools: true,
+      supportsVision: true,
+      supportsStreaming: true,
+      supportsStructuredOutput: true,
+      pricing: verifiedPricing,
+      ...overrides,
+    })
+
+    it('returns 100% when every eligible catalog model has current verified pricing', () => {
+      const models: CatalogModel[] = [
+        makeModel({ id: 'gpt-4o', providerKey: 'openai' }),
+        makeModel({ id: 'claude-3-5-sonnet', providerKey: 'anthropic' }),
+      ]
+      const result = calculatePricingProvenance(models)
+      expect(result.percentage).toBe(100)
+      expect(result.verifiedCount).toBe(2)
+      expect(result.totalCount).toBe(2)
+      expect(result.staleCount).toBe(0)
+      expect(result.unverifiedCount).toBe(0)
+      expect(result.missingCount).toBe(0)
+    })
+
+    it('returns partial percentage when some models have current verified pricing', () => {
+      const models: CatalogModel[] = [
+        makeModel({ id: 'gpt-4o', providerKey: 'openai', pricing: verifiedPricing }),
+        makeModel({
+          id: 'stale-model',
+          providerKey: 'mistral',
+          pricing: { ...verifiedPricing, verificationStatus: 'stale' },
+        }),
+        makeModel({
+          id: 'unverified-model',
+          providerKey: 'deepseek',
+          pricing: { ...verifiedPricing, isVerified: false, verificationStatus: 'unverified' },
+        }),
+        makeModel({ id: 'unpriced-model', providerKey: 'groq', pricing: null }),
+      ]
+      const result = calculatePricingProvenance(models)
+      // 1 verified out of 4 total models = 25%
+      expect(result.percentage).toBe(25)
+      expect(result.verifiedCount).toBe(1)
+      expect(result.totalCount).toBe(4)
+      expect(result.staleCount).toBe(1)
+      expect(result.unverifiedCount).toBe(1)
+      expect(result.missingCount).toBe(1)
+    })
+
+    it('returns 0% when none have current verified pricing', () => {
+      const models: CatalogModel[] = [
+        makeModel({
+          id: 'stale-model',
+          pricing: { ...verifiedPricing, verificationStatus: 'stale' },
+        }),
+        makeModel({
+          id: 'unverified-model',
+          pricing: { ...verifiedPricing, isVerified: false, verificationStatus: 'unverified' },
+        }),
+        makeModel({ id: 'missing-model', pricing: null }),
+      ]
+      const result = calculatePricingProvenance(models)
+      expect(result.percentage).toBe(0)
+      expect(result.verifiedCount).toBe(0)
+      expect(result.totalCount).toBe(3)
+    })
+
+    it('strictly excludes stale and unverified pricing from verified count', () => {
+      const models: CatalogModel[] = [
+        makeModel({
+          id: 'stale-1',
+          pricing: { ...verifiedPricing, verificationStatus: 'stale' },
+        }),
+        makeModel({
+          id: 'unverified-1',
+          pricing: { ...verifiedPricing, isVerified: false, verificationStatus: 'unverified' },
+        }),
+      ]
+      const result = calculatePricingProvenance(models)
+      expect(result.verifiedCount).toBe(0)
+      expect(result.staleCount).toBe(1)
+      expect(result.unverifiedCount).toBe(1)
+      expect(result.percentage).toBe(0)
+    })
+
+    it('strictly excludes missing pricing (pricing: null)', () => {
+      const models: CatalogModel[] = [
+        makeModel({ id: 'null-pricing', pricing: null }),
+      ]
+      const result = calculatePricingProvenance(models)
+      expect(result.verifiedCount).toBe(0)
+      expect(result.missingCount).toBe(1)
+      expect(result.percentage).toBe(0)
+    })
+
+    it('strictly excludes Ollama local inference from verified commercial API pricing', () => {
+      const models: CatalogModel[] = [
+        makeModel({ id: 'gpt-4o', providerKey: 'openai', pricing: verifiedPricing }),
+        makeModel({
+          id: 'llama3.2:latest',
+          providerKey: 'ollama',
+          pricing: {
+            ...verifiedPricing,
+            pricingTier: 'local_inference',
+            inputPricePerMillion: 0,
+            outputPricePerMillion: 0,
+          },
+        }),
+      ]
+      const result = calculatePricingProvenance(models)
+      // Ollama is tracked under localInferenceCount and excluded from verifiedCount
+      expect(result.localInferenceCount).toBe(1)
+      expect(result.verifiedCount).toBe(1)
+      expect(result.totalCount).toBe(2)
+      // 1 / 2 = 50%
+      expect(result.percentage).toBe(50)
+    })
+
+    it('handles empty catalog safely without division by zero or NaN', () => {
+      const result = calculatePricingProvenance([])
+      expect(result.percentage).toBe(0)
+      expect(result.verifiedCount).toBe(0)
+      expect(result.totalCount).toBe(0)
+      expect(Number.isNaN(result.percentage)).toBe(false)
+    })
+
+    it('discovered uncataloged models do not inflate the verified percentage', () => {
+      // Start with 2 verified catalog models -> 100%
+      const baseModels: CatalogModel[] = [
+        makeModel({ id: 'gpt-4o', providerKey: 'openai', pricing: verifiedPricing }),
+        makeModel({ id: 'claude-3-5', providerKey: 'anthropic', pricing: verifiedPricing }),
+      ]
+      expect(calculatePricingProvenance(baseModels).percentage).toBe(100)
+
+      // Dynamically discover 2 uncataloged models (which have pricing: null)
+      const withDiscovered: CatalogModel[] = [
+        ...baseModels,
+        makeModel({
+          id: 'custom-discovered-1',
+          providerKey: 'together',
+          pricing: null,
+          isDiscovered: true,
+        }),
+        makeModel({
+          id: 'ollama-discovered-1',
+          providerKey: 'ollama',
+          pricing: null,
+          isDiscovered: true,
+        }),
+      ]
+
+      const result = calculatePricingProvenance(withDiscovered)
+      // Denominator expands from 2 to 4, verified count remains 2 -> 50%
+      expect(result.totalCount).toBe(4)
+      expect(result.verifiedCount).toBe(2)
+      expect(result.percentage).toBe(50)
+      // Verified count was not inflated
+      expect(result.percentage).toBeLessThan(100)
     })
   })
 })

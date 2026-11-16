@@ -1,0 +1,93 @@
+# WACRM Typebot Integration Stack
+# Pinned upstream version: v3.19.1 (commit a4d1862cb8cbfeee40fe5ff27efbd07e57ced5a4)
+# Controlled Hybrid Architecture (Approach C)
+
+version: "3.8"
+
+x-typebot-common: &typebot-common
+  restart: always
+  depends_on:
+    typebot-redis:
+      condition: service_healthy
+    typebot-db:
+      condition: service_healthy
+  networks:
+    - wacrm-typebot-net
+  env_file: .env.typebot
+  environment:
+    REDIS_URL: redis://typebot-redis:6379
+
+services:
+  typebot-db:
+    image: postgres:16
+    container_name: wacrm-typebot-db
+    restart: always
+    volumes:
+      - typebot-db-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=typebot
+      - POSTGRES_PASSWORD=typebot
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - wacrm-typebot-net
+
+  typebot-redis:
+    image: redis:7.2.4-alpine
+    container_name: wacrm-typebot-redis
+    restart: always
+    command: --save 60 1 --loglevel warning
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      start_period: 20s
+      interval: 30s
+      retries: 5
+      timeout: 3s
+    volumes:
+      - typebot-redis-data:/data
+    networks:
+      - wacrm-typebot-net
+
+  typebot-builder:
+    <<: *typebot-common
+    image: baptistearno/typebot-builder:3.19.1
+    container_name: wacrm-typebot-builder
+    ports:
+      - "127.0.0.1:8080:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://' + process.env.HOSTNAME + ':3000/signin', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  typebot-viewer:
+    <<: *typebot-common
+    image: baptistearno/typebot-viewer:3.19.1
+    container_name: wacrm-typebot-viewer
+    ports:
+      - "127.0.0.1:8081:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://' + process.env.HOSTNAME + ':3000/api/healthz', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  wacrm-typebot-net:
+    name: wacrm-typebot-net
+    driver: bridge
+
+volumes:
+  typebot-db-data:
+    name: wacrm-typebot-db-data
+  typebot-redis-data:
+    name: wacrm-typebot-redis-data

@@ -208,6 +208,14 @@ export function defaultConfigFor(type: NodeType): Record<string, unknown> {
       return { note: "" };
     case "end":
       return {};
+    case "group":
+      return { title: "New Group", blocks: [], next_node_key: "" };
+    case "ai_agent":
+      return { output_var: "ai_reply", next_node_key: "" };
+    case "http_fetch":
+      return { url: "", method: "GET", next_node_key: "" };
+    case "wait":
+      return { delay_seconds: 60, next_node_key: "" };
   }
 }
 

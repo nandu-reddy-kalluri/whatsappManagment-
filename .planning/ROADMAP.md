@@ -8,18 +8,18 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
 
 - [x] **Phase 0: Repository Audit and Architecture** - Deep inspection of WACRM, architecture decision records, and dependency boundaries.
 - [x] **Phase 1: Platform Foundation** - Unified navigation, shared UI layout, settings foundation, and system diagnostics.
-- [ ] **Phase 2: Provider Management and Model Hub** - Multi-provider connections, encrypted credentials, model catalog, and comparison playground.
-- [ ] **Phase 3: Agent Builder** - Multi-agent management, prompt editor, tool assignments, memory, and versioning.
-- [ ] **Phase 4: Central Agent Runtime** - Central execution pipeline, agent version resolution, tool execution, and prompt injection defense.
-- [ ] **Phase 5: Knowledge and RAG** - Multi-format document ingestion, semantic chunking, pgvector hybrid search, and RAG evaluation.
-- [ ] **Phase 6: Official WhatsApp Integration** - Meta Cloud API adapter to Central Runtime, 24-hour window enforcement, and voice transcription.
-- [ ] **Phase 7: Telegram Integration** - Telegram Bot API adapter to Central Runtime, webhook setup, and media handling.
-- [ ] **Phase 8: Baileys Experimental Integration** - Isolated worker process, QR pairing, reconnection lifecycle, and risk disclosure.
-- [ ] **Phase 9: Unified Inbox and CRM Enhancements** - Multi-channel conversation views, human handoff state machine, and customer timeline.
-- [ ] **Phase 10: Workflow Builder** - XYFlow drag-and-drop builder extension, AI Agent nodes, and backend stateful execution.
-- [ ] **Phase 11: Smart Model Routing and Advanced AI** - Dynamic routing policies, cost/latency optimization, and automated provider fallbacks.
-- [ ] **Phase 12: Analytics and Monitoring** - Granular token/cost accounting, operational execution tracing, and budget thresholds.
-- [ ] **Phase 13: Final Product Hardening** - Security review, performance benchmarks, regression testing, and deployment runbooks.
+- [x] **Phase 2: Provider Management and Model Hub** - Multi-provider connections, encrypted credentials, model catalog, and comparison playground.
+- [x] **Phase 3: Agent Builder** - Multi-agent management, prompt editor, tool assignments, memory, and versioning.
+- [x] **Phase 4: Central Agent Runtime** - Central execution pipeline, agent version resolution, tool execution, and prompt injection defense.
+- [x] **Phase 5: Knowledge and RAG** - Multi-format document ingestion, semantic chunking, pgvector hybrid search, and RAG evaluation.
+- [x] **Phase 6: Official WhatsApp Integration** - Meta Cloud API adapter to Central Runtime, 24-hour window enforcement, and voice transcription.
+- [x] **Phase 7: Telegram Integration** - Telegram Bot API adapter to Central Runtime, webhook setup, and media handling.
+- [x] **Phase 8: Baileys Experimental Integration** - Isolated worker process, QR pairing, reconnection lifecycle, and risk disclosure.
+- [x] **Phase 9: Unified Inbox and CRM Enhancements** - Multi-channel conversation views, human handoff state machine, and customer timeline.
+- [x] **Phase 10: Workflow Builder** - XYFlow drag-and-drop builder extension, AI Agent nodes, and backend stateful execution.
+- [x] **Phase 11: Smart Model Routing and Advanced AI** - Dynamic routing policies, cost/latency optimization, and automated provider fallbacks.
+- [x] **Phase 12: Analytics and Monitoring** - Granular token/cost accounting, operational execution tracing, and budget thresholds.
+- [x] **Phase 13: Final Product Hardening** - Security review, performance benchmarks, regression testing, and deployment runbooks.
 
 ---
 
@@ -59,9 +59,9 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   3. Model Catalog displays capabilities and token pricing with filter controls.
   4. Playground allows side-by-side prompt execution with comparative latency and cost reporting.
 **Plans**: 3 plans
-- [ ] 02-01: Multi-provider credential management and connection validation.
-- [ ] 02-02: Model Catalog and timestamped pricing database.
-- [ ] 02-03: Model Playground and side-by-side comparison engine.
+- [x] 02-01: Multi-provider credential management and connection validation.
+- [x] 02-02: Model Catalog and timestamped pricing database.
+- [x] 02-03: Model Playground and side-by-side comparison engine.
 
 ### Phase 3: Agent Builder
 **Goal**: Provide a complete interface to create, configure, version, and test reusable AI agents.
@@ -73,9 +73,9 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   3. Agent configurations support tool assignments, multilingual instructions (EN/TE/HI), and memory settings.
   4. Changes generate immutable agent versions, and the agent playground runs interactive tests with tool trace inspection.
 **Plans**: 3 plans
-- [ ] 03-01: Agent schema, CRUD operations, and pre-built template library.
-- [ ] 03-02: Rich system prompt editor, tool permission manager, and multilingual configuration.
-- [ ] 03-03: Agent versioning engine and interactive Agent Playground.
+- [x] 03-01: Agent schema, CRUD operations, and pre-built template library.
+- [x] 03-02: Agent Management API Routes with version snapshotting and isolation.
+- [x] 03-03: Agent Builder UI, template gallery, prompt editor, and interactive testing.
 
 ### Phase 4: Central Agent Runtime
 **Goal**: Build the unified execution engine that executes every configured agent across all channels.
@@ -88,9 +88,9 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   4. Exact token usage and estimated costs are persisted per execution.
   5. Human handoff triggers pause agent execution predictably.
 **Plans**: 3 plans
-- [ ] 04-01: Core execution pipeline, conversation resolver, and version pinning.
-- [ ] 04-02: Server-side tool execution sandbox and prompt injection defenses.
-- [ ] 04-03: Memory context management, usage logging, and handoff signaling.
+- [x] 04-01: Runtime Foundation, Agent/Version Resolver & Observability Contracts
+- [x] 04-02: Tool Execution Sandbox, SSRF Defenses & Security Layer
+- [x] 04-03: Multi-Tier Memory, Execution Engine & WhatsApp Integration
 
 ### Phase 5: Knowledge and RAG
 **Goal**: Allow users to upload multi-format documents and equip agents with grounded vector retrieval.
@@ -101,10 +101,10 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   2. Embeddings are stored in Supabase pgvector with configurable similarity thresholds.
   3. Agent Runtime retrieves relevant chunks with source citations.
   4. Standardized RAG evaluation test set verifies retrieval accuracy and answer grounding.
-**Plans**: 3 plans
-- [ ] 05-01: Document ingestion pipeline and text extraction workers.
-- [ ] 05-02: Vector embedding generation, collection management, and hybrid retrieval.
-- [ ] 05-03: Agent Runtime RAG integration and evaluation dataset verification.
+**Plans**: 3 plans (Completed)
+- [x] 05-01: Foundation, Migration 063 & Multi-Format Ingestion Pipeline (KNOW-01, KNOW-02)
+- [x] 05-02: Multi-Provider Vector Embeddings, Website Crawler & Hybrid Retrieval Engine (KNOW-03, KNOW-04)
+- [x] 05-03: Central Agent Runtime RAG Integration, Citations & Standardized Benchmark (KNOW-05)
 
 ### Phase 6: Official WhatsApp Integration
 **Goal**: Connect official WhatsApp Business Cloud API webhooks and outbound messaging to the Central Agent Runtime.
@@ -115,10 +115,10 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   2. 24-hour customer service window is strictly enforced with approved template fallback.
   3. Inbound voice notes are transcribed and processed by the agent.
   4. Operator can take over conversations, immediately pausing AI responses.
-**Plans**: 3 plans
-- [ ] 06-01: WhatsApp Cloud API adapter and Central Runtime event pipeline.
-- [ ] 06-02: 24-hour service window policy, template fallback, and debouncing.
-- [ ] 06-03: Voice note transcription pipeline and human handoff controls.
+**Plans**: 3 plans (Completed)
+- [x] 06-01: WhatsApp Cloud API adapter and Central Runtime event pipeline.
+- [x] 06-02: 24-hour service window policy, template fallback, and debouncing.
+- [x] 06-03: Voice note transcription pipeline and human handoff controls.
 
 ### Phase 7: Telegram Integration
 **Goal**: Connect Telegram bots to the platform via the Central Agent Runtime.
@@ -128,9 +128,9 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   1. Telegram bot tokens can be configured and webhooks registered.
   2. Inbound Telegram messages route through the Central Agent Runtime.
   3. Outbound text and media messages dispatch reliably with error handling.
-**Plans**: 2 plans
-- [ ] 07-01: Telegram Bot adapter, webhook setup, and conversation mapper.
-- [ ] 07-02: Telegram media dispatch, retry policies, and runtime integration.
+**Plans**: 2 plans (Completed)
+- [x] 07-01: Telegram Bot adapter, webhook setup, and conversation mapper.
+- [x] 07-02: Telegram media dispatch, retry policies, and runtime integration.
 
 ### Phase 8: Baileys Experimental Integration
 **Goal**: Provide an optional, experimental WhatsApp Web client using Baileys running in an isolated worker process.
@@ -141,35 +141,37 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   2. QR code displays for device pairing, and credentials persist securely.
   3. Reconnection lifecycle handles network interruptions cleanly.
   4. UI presents explicit risk disclosures and feature-flag controls.
-**Plans**: 2 plans
-- [ ] 08-01: Dedicated Baileys worker process, socket manager, and session persistence.
-- [ ] 08-02: QR pairing UI, risk disclosure modal, and Central Runtime adapter.
+**Plans**: 2 plans (Completed)
+- [x] 08-01: Dedicated Baileys worker process, socket manager, and session persistence.
+- [x] 08-02: QR pairing UI, risk disclosure modal, and Central Runtime adapter.
 
-### Phase 9: Unified Inbox and CRM Enhancements
-**Goal**: Unify conversations across WhatsApp (Cloud + Baileys) and Telegram in a single interface with customer context.
+### Phase 9: Chatwoot-Inspired Collaborative Inbox & CRM
+**Goal**: Elevate WACRM's native inbox with proven team collaboration patterns (clean-room adoption of private notes, agent assignment, canned replies, and CRM context) running entirely on Supabase PostgreSQL without external servers.
 **Depends on**: Phase 6, Phase 7
 **Requirements**: INBX-01, INBX-02, INBX-03, CRM-01
 **Success Criteria**:
-  1. Conversations from all connected channels are browsable in a unified inbox.
-  2. Operators can view agent status badges, send manual replies, and transition handoff states.
-  3. Contact profiles display conversation history, custom fields, and CRM pipeline status.
+  1. Conversations from all connected channels are browsable in a unified inbox with status filters (Open, Pending, Resolved).
+  2. Internal private notes (`messages.is_internal`) render with distinct styling and are strictly excluded from customer outbound dispatch.
+  3. Team collaboration supports agent assignment, round-robin dispatch, and collision detection.
+  4. Quick reply picker integrates `/` shortcut insertion backed by existing `quick_replies` table.
+  5. Contact profiles display cross-channel message history, custom fields, and CRM pipeline deal status.
 **Plans**: 2 plans
-- [ ] 09-01: Unified inbox multi-channel thread view and manual reply override.
-- [ ] 09-02: Human handoff state machine and CRM customer profile timeline.
+- [x] 09-01: Collaborative inbox with private notes, agent assignment, and status lifecycles.
+- [x] 09-02: Quick replies shortcut integration, handoff state machine, and CRM customer profile timeline.
 
-### Phase 10: Workflow Builder
-**Goal**: Extend WACRM's visual flow builder with drag-and-drop AI Agent nodes, conditional branching, and stateful execution.
+### Phase 10: Typebot-Inspired Visual Workflow Builder
+**Goal**: Extend WACRM's existing `@xyflow/react` visual canvas with Typebot-inspired Block-in-Group organization, variable scoping, and AI Agent invocation nodes, built 100% clean-room without copying FSL source code.
 **Depends on**: Phase 4
 **Requirements**: FLOW-01, FLOW-02, FLOW-03, FLOW-04
 **Success Criteria**:
-  1. XYFlow canvas provides Trigger, Message, AI Agent, Logic, and Integration nodes.
-  2. Graph validation blocks orphaned nodes and malformed connections.
-  3. Execution engine supports persistent state, retries, and resume after customer reply.
-  4. AI Agent nodes invoke the Central Agent Runtime.
+  1. Visual canvas organizes nodes into structured Group cards containing sequential Bubble, Input, Logic, and AI Agent blocks.
+  2. Flow-scoped variables (`{{contact.name}}`, `{{flow.var}}`) interpolate across message, condition, and webhook blocks.
+  3. Graph validation blocks orphaned blocks and circular branching before publishing.
+  4. Stateful execution engine reuses existing `flows`, `flow_nodes`, and `flow_runs` tables, invoking the Central Agent Runtime.
 **Plans**: 3 plans
-- [ ] 10-01: XYFlow canvas extension with AI Agent and logic node palettes.
-- [ ] 10-02: Graph validation, version publishing, and execution state persistence.
-- [ ] 10-03: Stateful workflow execution engine and Central Runtime integration.
+- [x] 10-01: Block-in-Group node schema and `@xyflow/react` canvas extension.
+- [x] 10-02: Variable scoping, conditional branching rules, and graph publishing.
+- [x] 10-03: Stateful execution engine connected to Central Agent Runtime.
 
 ### Phase 11: Smart Model Routing and Advanced AI
 **Goal**: Dynamically select models based on cost, latency, task type, or provider availability.
@@ -180,8 +182,8 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   2. Automated fallback reroutes requests upon provider failure.
   3. Routing decisions are logged with visible operator explanations.
 **Plans**: 2 plans
-- [ ] 11-01: Smart Model Router policy engine and capability matcher.
-- [ ] 11-02: Fallback routing, latency benchmarking, and decision logging.
+- [x] 11-01: Smart Model Router policy engine and capability matcher.
+- [x] 11-02: Fallback routing, latency benchmarking, and decision logging.
 
 ### Phase 12: Analytics and Monitoring
 **Goal**: Provide granular visibility into AI spending, token consumption, and system performance.
@@ -191,9 +193,9 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   1. Analytics dashboard displays token consumption and estimated costs by model, agent, and channel.
   2. Execution tracing visualizes latency waterfalls, tool calls, and error details.
   3. Budget threshold alerts warn operators before cost limits are exceeded.
-**Plans**: 2 plans
-- [ ] 12-01: AI cost accounting, token metrics, and channel analytics dashboard.
-- [ ] 12-02: Execution tracing waterfall, log viewer, and budget alert system.
+**Plans**: 2 plans (Completed)
+- [x] 12-01: AI cost accounting, token metrics, and channel analytics dashboard.
+- [x] 12-02: Execution tracing waterfall, log viewer, and budget alert system.
 
 ### Phase 13: Final Product Hardening
 **Goal**: Conduct rigorous security verification, performance testing, and operational readiness checks.
@@ -203,7 +205,7 @@ The Unified AI Agent Platform is built incrementally upon the proven WACRM found
   1. Security audit verifies SSRF defenses, RLS policies, and secret isolation.
   2. Full automated test suite passes with zero regressions.
   3. Complete operational runbook and deployment documentation delivered.
-**Plans**: 2 plans
-- [ ] 13-01: End-to-end security audit, penetration tests, and RLS validation.
-- [ ] 13-02: Performance stress testing, regression validation, and production runbooks.
+**Plans**: 2 plans (Completed)
+- [x] 13-01: End-to-end security audit, penetration tests, and RLS validation.
+- [x] 13-02: Performance stress testing, regression validation, and production runbooks.
 

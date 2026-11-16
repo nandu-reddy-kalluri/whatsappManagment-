@@ -51,6 +51,10 @@ export function SettingsOverview({
   // from blanking the rest of the landing.
   const [whatsapp, setWhatsapp] = useState<WhatsAppStatus | null>(null);
   const [whatsappLoading, setWhatsappLoading] = useState(true);
+  const [baileysSession, setBaileysSession] = useState<{ status: string; phoneNumber: string | null } | null>(null);
+  const [baileysLoading, setBaileysLoading] = useState(true);
+  const [telegramConfig, setTelegramConfig] = useState<{ configured: boolean; botUsername?: string } | null>(null);
+  const [telegramLoading, setTelegramLoading] = useState(true);
 
   useEffect(() => {
     if (!user || !accountId) return;
@@ -135,10 +139,52 @@ export function SettingsOverview({
       setWhatsappLoading(false);
     })();
 
+    // Baileys session status
+    (async () => {
+      setBaileysLoading(true);
+      try {
+        const res = await fetch('/api/baileys/session', { cache: 'no-store' });
+        if (res.ok) {
+          const json = (await res.json()) as { status: string; phoneNumber: string | null };
+          if (!cancelled) {
+            setBaileysSession({
+              status: json.status,
+              phoneNumber: json.phoneNumber,
+            });
+          }
+        }
+      } catch {
+        // graceful fallthrough
+      } finally {
+        if (!cancelled) setBaileysLoading(false);
+      }
+    })();
+
+    // Telegram bot status
+    (async () => {
+      setTelegramLoading(true);
+      try {
+        const res = await fetch('/api/telegram/config', { cache: 'no-store' });
+        if (res.ok) {
+          const json = (await res.json()) as { configured?: boolean; status?: string; botUsername?: string };
+          if (!cancelled) {
+            setTelegramConfig({
+              configured: !!json.configured && json.status === 'connected',
+              botUsername: json.botUsername,
+            });
+          }
+        }
+      } catch {
+        // graceful fallthrough
+      } finally {
+        if (!cancelled) setTelegramLoading(false);
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
-  }, [user?.id, accountId, canManageMembers]);
+  }, [user, accountId, canManageMembers]);
 
   const displayName = profile?.full_name || profile?.email || t('yourAccount');
   const initial = (profile?.full_name || profile?.email || 'U').charAt(0).toUpperCase();
@@ -169,6 +215,37 @@ export function SettingsOverview({
       ) : (
         <>
           <StatusDot tone="muted" /> {t('needsReconnecting')}
+        </>
+      ),
+    },
+    {
+      section: 'baileys',
+      loading: baileysLoading,
+      subtitle:
+        baileysSession?.status === 'connected' ? (
+          <>
+            <StatusDot tone="ok" /> {baileysSession.phoneNumber || t('connected')}
+          </>
+        ) : baileysSession?.status === 'qr_ready' ? (
+          <>
+            <StatusDot tone="warn" /> Ready to scan
+          </>
+        ) : (
+          <>
+            <StatusDot tone="muted" /> {t('notSetup')}
+          </>
+        ),
+    },
+    {
+      section: 'telegram',
+      loading: telegramLoading,
+      subtitle: telegramConfig?.configured ? (
+        <>
+          <StatusDot tone="ok" /> {telegramConfig.botUsername || t('connected')}
+        </>
+      ) : (
+        <>
+          <StatusDot tone="muted" /> {t('notSetup')}
         </>
       ),
     },

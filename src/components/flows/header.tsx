@@ -22,11 +22,13 @@
  * /flows/[id]/runs) — those don't belong in the hook.
  */
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   CircleDot,
+  FileJson,
   History,
   Loader2,
   PauseCircle,
@@ -42,10 +44,13 @@ import {
   useFlowEditor,
   type BuilderState,
 } from "./flow-editor-state";
+import { FlowJsonDialog } from "./flow-json-dialog";
+import type { FlowExportBundle } from "@/lib/flows/json-io";
 
 export function EditorHeader() {
   const router = useRouter();
   const t = useTranslations("Flows.header");
+  const [jsonDialogOpen, setJsonDialogOpen] = useState(false);
   const {
     flow,
     state,
@@ -58,6 +63,18 @@ export function EditorHeader() {
     setStatus,
     deleteFlow,
   } = useFlowEditor();
+
+  const handleApplyFlow = (bundle: FlowExportBundle) => {
+    setState((prev) => ({
+      ...prev,
+      name: bundle.name || prev.name,
+      description: bundle.description !== undefined ? bundle.description : prev.description,
+      trigger_type: bundle.trigger_type || prev.trigger_type,
+      trigger_config: bundle.trigger_config || prev.trigger_config,
+      entry_node_id: bundle.entry_node_id ?? prev.entry_node_id,
+      nodes: bundle.nodes,
+    }));
+  };
 
   return (
     <div className="flex flex-col gap-1.5 px-6 pt-5">
@@ -95,7 +112,7 @@ export function EditorHeader() {
           </span>
         )}
 
-        {/* ---- right: runs · delete · activate · save ---- */}
+        {/* ---- right: runs · json · delete · activate · save ---- */}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <Button
             variant="ghost"
@@ -107,6 +124,16 @@ export function EditorHeader() {
             <span className="ml-0.5 rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
               {flow.execution_count}
             </span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setJsonDialogOpen(true)}
+            title="Export, import, or generate flow with JSON"
+            className="gap-1.5 text-xs font-medium"
+          >
+            <FileJson className="h-3.5 w-3.5 text-primary" />
+            JSON
           </Button>
           <Button
             variant="ghost"
@@ -169,6 +196,13 @@ export function EditorHeader() {
         placeholder={t("descriptionPlaceholder")}
         aria-label={t("descriptionLabel")}
         className="w-full max-w-[78ch] rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] text-muted-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:bg-muted/50 focus:border-primary focus:bg-transparent focus:text-foreground"
+      />
+
+      <FlowJsonDialog
+        open={jsonDialogOpen}
+        onOpenChange={setJsonDialogOpen}
+        state={state}
+        onApplyFlow={handleApplyFlow}
       />
     </div>
   );

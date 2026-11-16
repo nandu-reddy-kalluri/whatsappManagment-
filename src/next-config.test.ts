@@ -32,4 +32,33 @@ describe("next.config Cache-Control", () => {
       expect(await cacheControlFor(pathname)).toBeUndefined();
     },
   );
+
+  it("configures Typebot builder and viewer reverse-proxy rewrites", async () => {
+    const configWithRewrites = nextConfig as unknown as {
+      rewrites?: () => Promise<Array<{ source: string; destination: string }>>;
+    };
+    const rewrites = (await configWithRewrites.rewrites?.()) ?? [];
+    const sourcePatterns = rewrites.map((r) => r.source);
+    expect(sourcePatterns).toContain("/typebot-app/:path*");
+    expect(sourcePatterns).toContain("/typebot-viewer/:path*");
+
+    const appRewrite = rewrites.find((r) => r.source === "/typebot-app/:path*");
+    expect(appRewrite?.destination).toBe("http://localhost:8080/:path*");
+
+    const viewerRewrite = rewrites.find((r) => r.source === "/typebot-viewer/:path*");
+    expect(viewerRewrite?.destination).toBe("http://localhost:8081/:path*");
+  });
+
+  it("configures SAMEORIGIN and Typebot frame permissions in security headers", async () => {
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const globalRule = rules.find((r) => r.source === "/:path*");
+    expect(globalRule).toBeDefined();
+
+    const xfo = globalRule?.headers.find((h) => h.key === "X-Frame-Options");
+    expect(xfo?.value).toBe("SAMEORIGIN");
+
+    const csp = globalRule?.headers.find((h) => h.key === "Content-Security-Policy-Report-Only");
+    expect(csp?.value).toContain("frame-src 'self' http://localhost:8080 http://localhost:8081");
+    expect(csp?.value).toContain("frame-ancestors 'self'");
+  });
 });
